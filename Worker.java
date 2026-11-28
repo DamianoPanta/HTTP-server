@@ -33,9 +33,14 @@ class Worker implements Runnable {
       int sessionId = httpHandler.getCookie(); // get the potential cookie
       if (sessionId != -1) {
         Session session = SessionHandler.getSession(sessionId); // retrieve the corresponding session
-        sessionId = -1; // no need to send cookie
-        if (session == null)
+        if (session == null) {
+          SessionHandler.removeSession(sessionId, null);
           sessionId = SessionHandler.createSession();
+        } else {
+          session.updateSessionExpiration();
+        }
+      } else {
+        sessionId = SessionHandler.createSession();
       }
 
       if (httpHandler.getMethod().equals("GET")) {

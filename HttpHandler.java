@@ -87,7 +87,7 @@ class HttpHandler {
         "Transfer-Encoding: chunked" + CRLF);
 
     if (sessionId != -1)
-      header.append("Set-Cookie: SESSID=" + sessionId + "; path=/" + CRLF);
+      header.append("Set-Cookie: SESSID=" + sessionId + "; path=/; Max-Age=600; HttpOnly" + CRLF);
 
     header.append(CRLF);
 

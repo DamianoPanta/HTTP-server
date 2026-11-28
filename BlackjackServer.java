@@ -51,6 +51,7 @@ public class BlackjackServer {
   }
 
   private static void shutdownPool(ExecutorService pool) {
+    SessionHandler.shutdown();
     pool.shutdown();
     try {
       if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {

@@ -1,16 +1,37 @@
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Random;
 
 class Session {
   private int sessionId; // cookie
-  private Boolean sessionClosed = false; // TODO two step sessio closing to warn the user and then close resources
+  private String name;
   private DeckManager deckManager;
   private Round currentRound;
-  // manage cookie expiration
+  private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
+  private Boolean sessionExpirationWarning; // TODO two step sessio closing to warn the user and then close resources
 
   public Session(int sessionId) {
     this.sessionId = sessionId;
     this.deckManager = new DeckManager(createDeck());
+    this.sessionExpirationWarning = false;
+    this.sessionExpirationTime = Instant.now().getEpochSecond() + 600;
+    this.name = null;
+  }
+
+  public void updateSessionExpiration() {
+    sessionExpirationTime = Instant.now().getEpochSecond() + 600;
+    sessionExpirationWarning = false;
+  }
+
+  public Boolean isExpired(long now) {
+    if (sessionExpirationTime < now)
+      return true;
+    else if (sessionExpirationTime < now + 60) { // 1 minutes from session expiration
+      sessionExpirationTime = now + 60; // align to be consistent
+      sessionExpirationWarning = true;
+      // TODO update web page with warning
+    }
+    return false;
   }
 
   private String[] createDeck() {
