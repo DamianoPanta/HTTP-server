@@ -1,8 +1,6 @@
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Arrays;
-import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -11,7 +9,8 @@ import java.util.concurrent.TimeUnit;
  * BlackjackServer
  */
 public class BlackjackServer {
-  private static final int PORT = 8000; // TODO change with group number
+  private static final int PORT = 8017;
+  public static final String ROOTURL = "http://localhost:" + PORT + "/";
 
   public static void main(String[] args) {
 

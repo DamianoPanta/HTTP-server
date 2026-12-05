@@ -1,3 +1,12 @@
+# Launch
+- [x] maxThreads argument
+- [x] server listens on port 8017
+
+# First client connection
+- [x] create new session
+- [x] create shuffled deck
+- [x] set player bankroll to 100 chips
+
 # HTTP
 Use of chunked encoding for the web page transfer.
 Use of base64 encoding for the image transfer.
@@ -7,30 +16,34 @@ Use only to get the websocket connection
 should at least use the following return codes: 101, 200, 303, 400, 404,
 405, 411, 501 and 505
 
+- [ ] HTTP GET method
+  - [x] request play.html
+  - [x] redirection from `/` to `/play.html`
+  - [ ] card assets
+  - [ ] request the establishment of websocket connection at `/ws`
+
+- [ ] HTTP POST request
+  - [ ] update username then redirection
+
 # Websocket
 Exchange the player's actoins and the server's responses
 New command compare to project 1, STATUS
 See Websocket.java
 
-# Web page 
+# Browser
 Acts as the client
 
-Message the user if JavaScript is disabled in its browser.
-
-redirection mechanism to redirect to `play.html`
-
-Needs to contain
-- game logo
-- form text field to update the player name
-- form to place a bet (sends BET request when submitted)
-- hit button
-- stand button
-- display player and dealer hands, their totals and the player bankroll
+Web page needs to contain
+- [x] game logo as base64
+- [ ] Message the user if JavaScript is disabled in its browser.
+- [ ] form text field to update the player name
+- [ ] form to place a bet (sends BET request when submitted)
+- [ ] hit button
+- [ ] stand button
+- [ ] display player and dealer hands, their totals and the player bankroll
 
 
 # Server
-Always check the validity of the client's request
-
-Setup a time out to avoid a zombie client that keeps resources.
-
-Use of a thread pool
+- [x] Setup a time out to avoid a zombie client that keeps resources.
+- [x] Use of a thread pool
+- [ ] Always check the validity of the client's request

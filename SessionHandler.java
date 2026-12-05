@@ -13,6 +13,7 @@ public class SessionHandler {
   static private ConcurrentHashMap<Integer, Session> sessions = new ConcurrentHashMap<>();
   static private ScheduledExecutorService sessionExpirationChecker = Executors.newSingleThreadScheduledExecutor();
   static private final int maxSession = 1000;
+  public static final int sessionLifeTime = 600; // 10 minutes of inactivity
 
   public SessionHandler() {
     sessionExpirationChecker.scheduleAtFixedRate(checker, 0, 60, TimeUnit.SECONDS);
@@ -36,14 +37,16 @@ public class SessionHandler {
   }
 
   /**
+   * In case the session is expired, it is removed from the sessions collection
+   * 
    * @param sessionId
    * @return null if sessionId does not exist or is expired, the session otherwise
    */
   public static Session getSession(int sessionId) {
     if (sessions.containsKey(sessionId)) {
       Session session = sessions.get(sessionId);
-      if (session.isExpired(Instant.now().getEpochSecond())) {
-        sessions.put(sessionId, null);
+      if (session.isExpired()) {
+        sessions.remove(sessionId, session); // remove session
         return null;
       } else
         return session;
@@ -60,9 +63,10 @@ public class SessionHandler {
     sessionExpirationChecker.shutdown();
   }
 
+  // checker threads that check expiration of sessions
   Runnable checker = () -> {
     sessions.forEach((key, session) -> {
-      Boolean expired = session.isExpired(Instant.now().getEpochSecond());
+      Boolean expired = session.isExpired();
       if (expired) {
         sessions.remove(key, session);
         // TODO how to update the cookie to an expired date ?

@@ -34,10 +34,11 @@ class Worker implements Runnable {
       if (sessionId != -1) {
         Session session = SessionHandler.getSession(sessionId); // retrieve the corresponding session
         if (session == null) {
-          SessionHandler.removeSession(sessionId, null);
+          // TODO notify the clients that his session has expired or no longer exists
+          // (send intermediate web page ??)
           sessionId = SessionHandler.createSession();
         } else {
-          session.updateSessionExpiration();
+          session.updateSessionExpiration(); // session activity so update expiration time
         }
       } else {
         sessionId = SessionHandler.createSession();
@@ -45,9 +46,11 @@ class Worker implements Runnable {
 
       if (httpHandler.getMethod().equals("GET")) {
         if (httpHandler.getPath().equals("/")) {
-          httpHandler.redirection(outStream, "http://localhost:8000/play.html");
+          httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         } else if (httpHandler.getPath().equals("/play.html")) {
           httpHandler.sendWebPage(outStream, "./play.html", "200 OK", sessionId);
+        } else if (false) {
+          // TODO send images if path corresponds
         } else {
           httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", sessionId);
         }

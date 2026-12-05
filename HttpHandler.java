@@ -99,7 +99,7 @@ class HttpHandler {
       outStream.flush();
 
       while ((i = file.read(buffer)) != -1) { // send by chunked encoding
-        // recompute real size in case of special characters
+        // recompute real size in case of special characters (UTF-8 characters not always on 8 bits)
         byte[] data = new String(buffer, 0, i).getBytes();
         block = Integer.toHexString(data.length) + CRLF + new String(buffer, 0, i) + CRLF;
         outStream.write(block.getBytes());

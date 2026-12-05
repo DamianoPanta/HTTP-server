@@ -6,24 +6,33 @@ class Session {
   private int sessionId; // cookie
   private String name;
   private DeckManager deckManager;
+  private int bankroll;
   private Round currentRound;
   private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
-  private Boolean sessionExpirationWarning; // TODO two step sessio closing to warn the user and then close resources
+  private Boolean sessionExpirationWarning; // TODO two step session closing to warn the user and then close resources
 
   public Session(int sessionId) {
     this.sessionId = sessionId;
     this.deckManager = new DeckManager(createDeck());
+    this.bankroll = 100;
     this.sessionExpirationWarning = false;
-    this.sessionExpirationTime = Instant.now().getEpochSecond() + 600;
+    this.sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
     this.name = null;
   }
 
   public void updateSessionExpiration() {
-    sessionExpirationTime = Instant.now().getEpochSecond() + 600;
+    sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
     sessionExpirationWarning = false;
   }
 
-  public Boolean isExpired(long now) {
+  /**
+   * Compare current time with expiration time of session
+   * 
+   * @return True if session is expired, False if session still valid or in
+   *         warning (less than 1 minute)
+   */
+  public Boolean isExpired() {
+    long now = Instant.now().getEpochSecond();
     if (sessionExpirationTime < now)
       return true;
     else if (sessionExpirationTime < now + 60) { // 1 minutes from session expiration
