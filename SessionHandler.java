@@ -20,7 +20,8 @@ public class SessionHandler {
   }
 
   /**
-   * @return -1 if creation of session failed, session id otherwise
+   * @return -1 if creation of session failed meaning too much sessions are
+   *         already running, session id otherwise
    */
   public static int createSession() {
     int id;

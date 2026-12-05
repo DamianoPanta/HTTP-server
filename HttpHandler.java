@@ -67,6 +67,7 @@ class HttpHandler {
   public void redirection(OutputStream outStream, String location) {
     String header = "HTTP/1.1 303 See Other" + CRLF +
         "Location: " + location + CRLF +
+        "Connection: close" + CRLF + // no keep alive
         CRLF;
 
     try {
@@ -84,7 +85,8 @@ class HttpHandler {
     StringBuilder header = new StringBuilder();
     header.append("HTTP/1.1 " + responseStatusCode + CRLF +
         "Content-Type: text/html; charset=UTF-8" + CRLF +
-        "Transfer-Encoding: chunked" + CRLF);
+        "Transfer-Encoding: chunked" + CRLF +
+        "Connection: close" + CRLF); // no keep-alive
 
     if (sessionId != -1)
       header.append("Set-Cookie: SESSID=" + sessionId + "; path=/; Max-Age=600; HttpOnly" + CRLF);
@@ -99,7 +101,8 @@ class HttpHandler {
       outStream.flush();
 
       while ((i = file.read(buffer)) != -1) { // send by chunked encoding
-        // recompute real size in case of special characters (UTF-8 characters not always on 8 bits)
+        // recompute real size in case of special characters (UTF-8 characters not
+        // always on 8 bits)
         byte[] data = new String(buffer, 0, i).getBytes();
         block = Integer.toHexString(data.length) + CRLF + new String(buffer, 0, i) + CRLF;
         outStream.write(block.getBytes());

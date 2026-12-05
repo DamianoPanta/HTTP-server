@@ -26,9 +26,10 @@ should at least use the following return codes: 101, 200, 303, 400, 404,
   - [ ] update username then redirection
 
 # Websocket
-Exchange the player's actoins and the server's responses
-New command compare to project 1, STATUS
+Exchange the player's actions and the server's responses
 See Websocket.java
+
+- [ ] New command compare to project 1, STATUS
 
 # Browser
 Acts as the client
@@ -47,3 +48,13 @@ Web page needs to contain
 - [x] Setup a time out to avoid a zombie client that keeps resources.
 - [x] Use of a thread pool
 - [ ] Always check the validity of the client's request
+- [ ] Check concurrency, race conditions, data races
+
+
+
+# Testing
+## Cookies
+Tested by printing the cookie received and send on the server side and checking if the browser cookie corresponds or is updated
+
+## ThreadPool
+Tested with a sleep in the worker thread of 1 minutes and a maxThread of 3

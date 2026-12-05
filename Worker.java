@@ -25,7 +25,9 @@ class Worker implements Runnable {
     }
   }
 
+  @Override
   public void run() {
+    System.out.println("Worker started for " + socket.getRemoteSocketAddress());
     BufferedReader bufReader = new BufferedReader(new InputStreamReader(inStream));
 
     if (httpHandler.nextRequest(bufReader)) { // read request from browser
@@ -35,13 +37,15 @@ class Worker implements Runnable {
         Session session = SessionHandler.getSession(sessionId); // retrieve the corresponding session
         if (session == null) {
           // TODO notify the clients that his session has expired or no longer exists
-          // (send intermediate web page ??)
+          // (send intermediate web page ??, with cookie expiration ??)
           sessionId = SessionHandler.createSession();
+          // TODO handle overload
         } else {
           session.updateSessionExpiration(); // session activity so update expiration time
         }
       } else {
         sessionId = SessionHandler.createSession();
+        // TODO handle overload
       }
 
       if (httpHandler.getMethod().equals("GET")) {
@@ -57,10 +61,15 @@ class Worker implements Runnable {
       }
 
       // if yes fetch corresponding session
-
     }
 
+    try {
+      Thread.sleep(30000);
+    } catch (InterruptedException e) {
+      System.err.println("Interrupted while sleeping");
+    }
     System.out.println("\nWorker finished");
+
     try {
       socket.close();
     } catch (IOException e) {
