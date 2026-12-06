@@ -22,8 +22,8 @@ should at least use the following return codes: 101, 200, 303, 400, 404,
   - [ ] card assets
   - [ ] request the establishment of websocket connection at `/ws`
 
-- [ ] HTTP POST request
-  - [ ] update username then redirection
+- [x] HTTP POST request
+  - [x] update username then redirection
 
 # Websocket
 Exchange the player's actions and the server's responses
@@ -81,6 +81,9 @@ read by the buffer even if I don't want to. After that, when I tried to read, th
 The second problem is special characters. There is no problem with a html forms since it uses enctype (application/x-www-form-urlencoded) so any characters is on one byte.
 But if we want our server to be robust to potential extensions, we need to handle the reading at a byte level and not at characters level
 because it will break in case of POST request sent by javascript with special characters.
+
+## HTTP request parsing
+Tried to make the most general http parser in HttpHandler and let the Worker class check if it is what the game expects
 
 # IA usage
 Claude Sonnet 5.5 suggests me the use of BufferedInputStream and ByteArrayOutputStream instead of a BufferedReader for the nextRequest method in HttpHanlder

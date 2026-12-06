@@ -27,6 +27,7 @@ class Session {
 
   public void updateSessionName(String name) {
     this.name = name;
+    System.out.println(this.name);
   }
 
   /**

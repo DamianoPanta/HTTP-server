@@ -66,6 +66,8 @@ class Worker implements Runnable {
           session.updateSessionName(content[1]);
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         }
+      } else {
+        httpHandler.sendWebPage(outStream, "./badRequest.html", "400 Bad Request", sessionId);
       }
 
       // if yes fetch corresponding session

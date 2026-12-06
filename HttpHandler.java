@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.SocketTimeoutException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -110,6 +111,7 @@ class HttpHandler {
           return false;
         }
         httpPayload = new String(raw, 0, total, StandardCharsets.UTF_8);
+        httpPayload = URLDecoder.decode(httpPayload, StandardCharsets.UTF_8);
         System.out.println(httpPayload);
       }
 
