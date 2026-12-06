@@ -57,4 +57,31 @@ Web page needs to contain
 Tested by printing the cookie received and send on the server side and checking if the browser cookie corresponds or is updated
 
 ## ThreadPool
-Tested with a sleep in the worker thread of 1 minutes and a maxThread of 3
+Tested with a sleep in the worker thread of 30 seconds and a maxThread of 3
+```java
+try {
+  Thread.sleep(30000);
+} catch (InterruptedException e) {
+  System.err.println("Interrupted while sleeping");
+}
+```
+The first time, it did not work. I forgot to specify `Connection: close` in the headers of the HTTP response so when I tried to refresh the page to launch a new worker, the browser used the socket of the previous page which was in the sleep so nothing happened.
+To diagnose this, I tried with curl
+```curl
+curl http://localhost:8017/play.html
+```
+and it works as expected so I knew the problem was with the browser.
+
+## POST request
+For the GET request I implemented the parsing of the headers with a BufferedReader
+but when I implemented the POST request, I tried to read into a buffer a specific amount of bytes (determined by Content-Length).
+BufferedReader works directly in characters and the integer that `BufferedReader.read()` is the number of characters read.
+The first problem is that BufferedReader works by reading from the socket but in a huge buffer. This causes my payload to be also
+read by the buffer even if I don't want to. After that, when I tried to read, the InputStream was empty.
+The second problem is special characters. There is no problem with a html forms since it uses enctype (application/x-www-form-urlencoded) so any characters is on one byte.
+But if we want our server to be robust to potential extensions, we need to handle the reading at a byte level and not at characters level
+because it will break in case of POST request sent by javascript with special characters.
+
+# IA usage
+Claude Sonnet 5.5 suggests me the use of BufferedInputStream and ByteArrayOutputStream instead of a BufferedReader for the nextRequest method in HttpHanlder
+to resolve my problem with POST requests. The implementation was made by myself.

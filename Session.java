@@ -25,6 +25,10 @@ class Session {
     sessionExpirationWarning = false;
   }
 
+  public void updateSessionName(String name) {
+    this.name = name;
+  }
+
   /**
    * Compare current time with expiration time of session
    * 

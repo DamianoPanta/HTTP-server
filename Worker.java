@@ -28,9 +28,8 @@ class Worker implements Runnable {
   @Override
   public void run() {
     System.out.println("Worker started for " + socket.getRemoteSocketAddress());
-    BufferedReader bufReader = new BufferedReader(new InputStreamReader(inStream));
 
-    if (httpHandler.nextRequest(bufReader)) { // read request from browser
+    if (httpHandler.nextRequest(inStream)) { // read request from browser
 
       int sessionId = httpHandler.getCookie(); // get the potential cookie
       if (sessionId != -1) {
@@ -48,6 +47,9 @@ class Worker implements Runnable {
         // TODO handle overload
       }
 
+      // at this point, valid sessionId
+      Session session = SessionHandler.getSession(sessionId);
+
       if (httpHandler.getMethod().equals("GET")) {
         if (httpHandler.getPath().equals("/")) {
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
@@ -58,16 +60,17 @@ class Worker implements Runnable {
         } else {
           httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", sessionId);
         }
+      } else if (httpHandler.getMethod().equals("POST")) {
+        if (httpHandler.getPayload().startsWith("name=")) {
+          String[] content = httpHandler.getPayload().split("=", 2);
+          session.updateSessionName(content[1]);
+          httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
+        }
       }
 
       // if yes fetch corresponding session
     }
 
-    try {
-      Thread.sleep(30000);
-    } catch (InterruptedException e) {
-      System.err.println("Interrupted while sleeping");
-    }
     System.out.println("\nWorker finished");
 
     try {
