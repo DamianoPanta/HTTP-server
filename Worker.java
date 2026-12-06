@@ -49,18 +49,10 @@ class Worker implements Runnable {
 
       // at this point, valid sessionId
       Session session = SessionHandler.getSession(sessionId);
+      // TODO load session if cookie correspond to a valid sessionId
 
       if (httpHandler.getMethod().equals("GET")) {
-        String clientKey;
-        if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
-          if (!httpHandler.upgradeConnection(outStream, clientKey))
-            httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
-                sessionId);
-          else {
-            session.updateWebSocket(socket);
-            return; // don't close the socket
-          }
-        } else if (httpHandler.getPath().equals("/")) {
+        if (httpHandler.getPath().equals("/")) {
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         } else if (httpHandler.getPath().equals("/play.html")) {
           httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
@@ -68,6 +60,17 @@ class Worker implements Runnable {
           httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
         } else if (httpHandler.getPath().equals("/play.js")) {
           httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
+        } else if (httpHandler.getPath().equals("/ws")) {
+          String clientKey;
+          if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
+            if (!httpHandler.upgradeConnection(outStream, clientKey))
+              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html", sessionId);
+            else {
+              session.updateWebSocket(socket);
+              return; // don't close the socket
+            }
+          } else 
+              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html", sessionId);
         } else if (false) {
           // TODO send images if path corresponds
         } else {
@@ -83,7 +86,6 @@ class Worker implements Runnable {
         httpHandler.sendWebPage(outStream, "./badRequest.html", "400 Bad Request", "text/html", sessionId);
       }
 
-      // if yes fetch corresponding session
     }
 
     System.out.println("\nWorker finished");
