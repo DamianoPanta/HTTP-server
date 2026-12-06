@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+}
+
+.noscript {
+  background-color: lightcoral;
+  width: 100%;
+  padding: 10px;
+}
+
+#title {
+  margin-left: 20px;
+}
+
+.game-board {
+  display: flex;
+  align-items: center;
+  flex-direction: column
+}

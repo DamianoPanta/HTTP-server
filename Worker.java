@@ -54,11 +54,15 @@ class Worker implements Runnable {
         if (httpHandler.getPath().equals("/")) {
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         } else if (httpHandler.getPath().equals("/play.html")) {
-          httpHandler.sendWebPage(outStream, "./play.html", "200 OK", sessionId);
+          httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
+        } else if (httpHandler.getPath().equals("/play.css")) {
+          httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
+        } else if (httpHandler.getPath().equals("/play.js")) {
+          httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/js", sessionId);
         } else if (false) {
           // TODO send images if path corresponds
         } else {
-          httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", sessionId);
+          httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", "text/html", sessionId);
         }
       } else if (httpHandler.getMethod().equals("POST")) {
         if (httpHandler.getPayload().startsWith("name=")) {
@@ -67,7 +71,7 @@ class Worker implements Runnable {
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         }
       } else {
-        httpHandler.sendWebPage(outStream, "./badRequest.html", "400 Bad Request", sessionId);
+        httpHandler.sendWebPage(outStream, "./badRequest.html", "400 Bad Request", "text/html", sessionId);
       }
 
       // if yes fetch corresponding session

@@ -139,13 +139,14 @@ class HttpHandler {
     }
   }
 
-  public void sendWebPage(OutputStream outStream, String filePath, String responseStatusCode, int sessionId) {
+  public void sendWebPage(OutputStream outStream, String filePath, String responseStatusCode, String contentType,
+      int sessionId) {
     int chunkSize = 128;
     char[] buffer = new char[chunkSize];
 
     StringBuilder header = new StringBuilder();
     header.append("HTTP/1.1 " + responseStatusCode + CRLF +
-        "Content-Type: text/html; charset=utf-8" + CRLF +
+        "Content-Type: " + contentType + "; charset=utf-8" + CRLF +
         "Transfer-Encoding: chunked" + CRLF +
         "Connection: close" + CRLF); // no keep-alive
 

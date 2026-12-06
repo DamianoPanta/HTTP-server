@@ -36,8 +36,8 @@ Acts as the client
 
 Web page needs to contain
 - [x] game logo as base64
-- [ ] Message the user if JavaScript is disabled in its browser.
-- [ ] form text field to update the player name
+- [x] Message the user if JavaScript is disabled in its browser.
+- [x] form text field to update the player name
 - [ ] form to place a bet (sends BET request when submitted)
 - [ ] hit button
 - [ ] stand button
