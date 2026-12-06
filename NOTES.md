@@ -47,6 +47,7 @@ Web page needs to contain
 # Server
 - [x] Setup a time out to avoid a zombie client that keeps resources.
 - [x] Use of a thread pool
+- [ ] Handle all the status code in the statement
 - [ ] Always check the validity of the client's request
 - [ ] Check concurrency, race conditions, data races
 

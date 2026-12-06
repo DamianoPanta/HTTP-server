@@ -8,7 +8,10 @@ import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.Base64;
 
 /**
  * HttpHandler
@@ -19,6 +22,7 @@ class HttpHandler {
   private int httpContentLength = 0;
   private String httpPayload = "";
   private int httpCookie = -1;
+  private String httpWsKey = "";
   static final String CRLF = "\r\n";
 
   public String getMethod() {
@@ -37,20 +41,25 @@ class HttpHandler {
     return httpPayload;
   }
 
+  public String getHttpWsKey() {
+    return httpWsKey;
+  }
+
   /**
    * Fill HTTP header and content properly
    * 
    * @return true if read was successful and conform to our game
    */
   public Boolean nextRequest(InputStream inStream) {
-    String request;
+    String request = "";
 
     // bufStream not in try-with-resource, it would close the socket connection
     BufferedInputStream bufStream = new BufferedInputStream(inStream);
 
     try (ByteArrayOutputStream byteArray = new ByteArrayOutputStream()) {
       int byteData;
-      while ((byteData = bufStream.read()) != -1) {
+      Boolean stillHeader = true;
+      while (stillHeader && ((byteData = bufStream.read()) != -1)) {
         if (byteData == '\r') {
           bufStream.mark(3);
           byte[] test = bufStream.readNBytes(3);
@@ -60,9 +69,10 @@ class HttpHandler {
           }
 
           byte[] endHeaders = { '\n', '\r', '\n' };
-          if (Arrays.equals(test, endHeaders))
-            break; // end of headers
-          else { // end of line
+          if (Arrays.equals(test, endHeaders)) {
+            request = byteArray.toString(StandardCharsets.UTF_8);
+            stillHeader = false; // end of headers
+          } else { // end of line
             request = byteArray.toString(StandardCharsets.UTF_8);
             byteArray.reset(); // reset the byte array
             bufStream.reset(); // reset to first '\r'
@@ -93,6 +103,8 @@ class HttpHandler {
           } catch (NumberFormatException e) {
             System.err.println("Invalid content length" + e.getMessage());
           }
+        } else if (words[0].equals("Sec-WebSocket-Key:")) {
+          httpWsKey = words[1];
         }
         System.out.println(request);
       }
@@ -137,6 +149,46 @@ class HttpHandler {
     } catch (IOException e) {
       System.err.println("Error sending redirection" + e.getMessage());
     }
+  }
+
+  /**
+   * @param outStream OutputStream of the socket
+   * @param clientKey Key received from client, the function compute the server
+   *                  key
+   */
+  public Boolean upgradeConnection(OutputStream outStream, String clientKey) {
+    final String MAGIC_KEY = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    String combined = clientKey + MAGIC_KEY;
+    String serverKey;
+
+    // Hash the combined string using SHA-1
+    try {
+      MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
+      byte[] hashBytes = sha1.digest(combined.getBytes(StandardCharsets.US_ASCII));
+      sha1.reset();
+
+      // Base64 encode the hash result
+      serverKey = Base64.getEncoder().encodeToString(hashBytes);
+    } catch (NoSuchAlgorithmException e) {
+      System.err.println("Websocket server key hashing error");
+      return false;
+    }
+
+    String header = "HTTP/1.1 101 Switching Protocols" + CRLF +
+        "Connection: Upgrade" + CRLF +
+        "Upgrade: websocket" + CRLF +
+        "Sec-WebSocket-Accept: " + serverKey + CRLF +
+        CRLF;
+
+    try {
+      outStream.write(header.getBytes());
+      outStream.flush();
+    } catch (IOException e) {
+      System.err.println("Error sending redirection" + e.getMessage());
+      return false;
+    }
+
+    return true;
   }
 
   public void sendWebPage(OutputStream outStream, String filePath, String responseStatusCode, String contentType,

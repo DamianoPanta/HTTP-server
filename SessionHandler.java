@@ -56,7 +56,14 @@ public class SessionHandler {
     }
   }
 
+  /**
+   * Close session socket and remove the session from the sessions map
+   * 
+   * @param sessionId
+   * @param session
+   */
   public static void removeSession(int sessionId, Session session) {
+    session.close();
     sessions.remove(sessionId, session); // remove only if the session corresponds
   }
 

@@ -1,3 +1,5 @@
+import java.io.IOException;
+import java.net.Socket;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Random;
@@ -10,6 +12,8 @@ class Session {
   private Round currentRound;
   private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
   private Boolean sessionExpirationWarning; // TODO two step session closing to warn the user and then close resources
+  private Socket webSocket;
+  private WebSocket wsInterface;
 
   public Session(int sessionId) {
     this.sessionId = sessionId;
@@ -27,7 +31,11 @@ class Session {
 
   public void updateSessionName(String name) {
     this.name = name;
-    System.out.println(this.name);
+  }
+
+  public void updateWebSocket(Socket socket) {
+    this.webSocket = socket;
+    this.wsInterface = new WebSocket(socket);
   }
 
   /**
@@ -46,6 +54,14 @@ class Session {
       // TODO update web page with warning
     }
     return false;
+  }
+
+  public void close() {
+    try {
+      webSocket.close();
+    } catch (IOException e) {
+      System.err.println("Erro closing socket of the session " + sessionId);
+    }
   }
 
   private String[] createDeck() {

@@ -51,14 +51,23 @@ class Worker implements Runnable {
       Session session = SessionHandler.getSession(sessionId);
 
       if (httpHandler.getMethod().equals("GET")) {
-        if (httpHandler.getPath().equals("/")) {
+        String clientKey;
+        if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
+          if (!httpHandler.upgradeConnection(outStream, clientKey))
+            httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
+                sessionId);
+          else {
+            session.updateWebSocket(socket);
+            return; // don't close the socket
+          }
+        } else if (httpHandler.getPath().equals("/")) {
           httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         } else if (httpHandler.getPath().equals("/play.html")) {
           httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
         } else if (httpHandler.getPath().equals("/play.css")) {
           httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
         } else if (httpHandler.getPath().equals("/play.js")) {
-          httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/js", sessionId);
+          httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
         } else if (false) {
           // TODO send images if path corresponds
         } else {
