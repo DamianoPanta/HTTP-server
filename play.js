@@ -25,3 +25,9 @@ function sendMessage() {
 document.getElementById("betButton").addEventListener("click", sendMessage)
 
 
+const slider = document.getElementById('bet-range');
+const output = document.getElementById('bet-value');
+
+slider.addEventListener('input', function() {
+  output.textContent = slider.value;
+})

@@ -16,7 +16,8 @@ body {
 
   display: flex;
   align-items: center;
-  flex-direction: column
+  flex-direction: column;
+  font-family:Lucida Console, monospace ;
 
 }
 
@@ -84,6 +85,62 @@ body {
   text-shadow: 1px 1px 2px black;
 }
 
+.buttons form{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.bet-container {
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: black;
+  font-family:Lucida Console, monospace;
+}
+
+.buttons input[value="BET"],
+.buttons input[type="button"] {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 2px solid #5a3a1a;
+  font-family: Georgia, serif;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+  transition: transform 0.1s ease, filter 0.2s;
+}
+input[value="Update"]:hover,
+.buttons input[value="BET"]:hover,
+.buttons input[type="button"]:hover {
+  filter: brightness(1.2); 
+}
+
+input[value="Update"]:active,
+.buttons input[value="BET"]:active,
+.buttons input[type="button"]:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.6); 
+}
+
+input[value="BET"],
+input[value="HIT"],
+input[value="STAND"] {
+  background: linear-gradient(to bottom, #ffea8a 0%, #d4af37 60%, #996515 100%);
+  color: white;
+  border: 1px solid #734a12; /* Une bordure légèrement plus foncée pour bien délimiter le bouton */
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
+}
+
+input[type="range"]{
+  accent-color: #d4af37;
+  cursor: pointer;
+}
+
 input[type="text"] {
   padding: 8px 15px;
   border: 1px solid #5a3a1a;
@@ -97,16 +154,12 @@ input[value="Update"] {
   padding: 8px 18px;
   border: 1px solid #422811;
   border-radius: 8px;
-  background: linear-gradient(to bottom, #7a7a7a, #4a4a4a);
+  background: linear-gradient(to bottom, #ffea8a 0%, #d4af37 60%, #996515 100%);
   color: white;
   font-family: Lucida Console, monospace;
   font-weight: bold;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-}
-
-input[value="Update"]:hover {
-  background: linear-gradient(to bottom, #8a8a8a, #5a5a5a);
 }
 
 
