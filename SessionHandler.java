@@ -47,7 +47,7 @@ public class SessionHandler {
     if (sessions.containsKey(sessionId)) {
       Session session = sessions.get(sessionId);
       if (session.isExpired()) {
-        sessions.remove(sessionId, session); // remove session
+        removeSession(sessionId, session); // remove session
         return null;
       } else
         return session;
@@ -76,7 +76,7 @@ public class SessionHandler {
     sessions.forEach((key, session) -> {
       Boolean expired = session.isExpired();
       if (expired) {
-        sessions.remove(key, session);
+        removeSession(key, session);
         // TODO how to update the cookie to an expired date ?
       }
     });
