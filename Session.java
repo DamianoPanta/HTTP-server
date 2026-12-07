@@ -22,11 +22,11 @@ class Session {
   private boolean gameOver = false;
   Round round;
 
-  public Session(int sessionId) {
+  public Session(int sessionId, int index) {
     this.sessionId = sessionId;
     sessionExpirationWarning = false;
     sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
-    name = null;
+    name = "player " + index;
     wsInterface = null;
 
     deckManager = new DeckManager(createDeck());
@@ -67,13 +67,36 @@ class Session {
           request = wsInterface.receive();
         }
       } catch (SocketTimeoutException e) {
-        System.err.println("Client takes too long to respond. Close client socket");
+        System.err.println("Client takes too long to respond");
         break;
       } catch (IOException e) {
         System.err.println("Error reading from websocket");
         break;
       }
+
       System.out.println(request);
+      String[] words = request.split(" ");
+
+      switch (words[0]) {
+        case "STATUS":
+          if (!inRound) {
+            synchronized (lock) {
+              try {
+                wsInterface.send("NO ACTIVE ROUND\r\n\r\n");
+              } catch (IOException e) {
+                System.err.println("Error sending message to client");
+              }
+            }
+            continue;
+          }
+          // else: get round hand and send it
+          break;
+
+        case "BET":
+          if (words.length != 2) {
+
+          }
+      }
       break;
     }
 

@@ -14,6 +14,7 @@ public class SessionHandler {
   static private ScheduledExecutorService sessionExpirationChecker = Executors.newSingleThreadScheduledExecutor();
   static private final int maxSession = 1000;
   public static final int sessionLifeTime = 600; // 10 minutes of inactivity
+  private static int index = 1; // index for general session names
 
   public SessionHandler() {
     sessionExpirationChecker.scheduleAtFixedRate(checker, 0, 60, TimeUnit.SECONDS);
@@ -33,7 +34,8 @@ public class SessionHandler {
         return -1;
       }
     }
-    sessions.put(id, new Session(id));
+    sessions.put(id, new Session(id, index));
+    index += 1;
     return id;
   }
 
