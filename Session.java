@@ -84,7 +84,10 @@ class Session {
         case "STATUS":
           if (!inRound)
             response.append("NO ACTIVE ROUND\r\n\r\n");
-          // else: get round hand and send it
+          else {
+            addHandResponse(round, response);
+            continue gameLoop;
+          }
           break;
 
         case "BET":
@@ -150,8 +153,14 @@ class Session {
       }
     }
 
+    wsInterface = null;
+    try {
+      webSocket.close();
+    } catch (IOException e) {
+      System.err.println("Error closing webSocket at game over");
+    }
     System.out.println("Game Over for session " + sessionId);
-    // Close socket and remove session or add a replay feature ?
+    // Remove session or add a restart feature ?
   }
 
   private void handleRoundOutcome(Round round, RoundOutcome outcome, StringBuilder response) {
