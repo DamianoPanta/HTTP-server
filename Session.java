@@ -67,9 +67,9 @@ class Session {
         synchronized (lock) {
           request = wsInterface.receive();
         }
-      } catch (SocketTimeoutException e) {
-        System.err.println("Client takes too long to respond");
-        break;
+      // } catch (SocketTimeoutException e) {
+      //   System.err.println("Client takes too long to respond");
+      //   break;
       } catch (IOException e) {
         System.err.println("Error reading from websocket");
         break;
@@ -86,7 +86,6 @@ class Session {
             response.append("NO ACTIVE ROUND\r\n\r\n");
           else {
             addHandResponse(round, response);
-            continue gameLoop;
           }
           break;
 
@@ -131,9 +130,9 @@ class Session {
 
           break;
 
-        case "BANK":
-          addBankResponse(response);
-          break;
+        // case "BANK":
+        //   addBankResponse(response);
+        //   break;
 
         case "QUIT":
           gameOver = true;
@@ -143,6 +142,8 @@ class Session {
           response.append("WRONG\r\n\r\n");
           break;
       }
+
+      addBankResponse(response); // CHECK always add the bankroll ?
 
       synchronized (lock) {
         try {
@@ -159,7 +160,7 @@ class Session {
     } catch (IOException e) {
       System.err.println("Error closing webSocket at game over");
     }
-    System.out.println("Game Over for session " + sessionId);
+    System.out.println("Session " + sessionId + " exit the game");
     // Remove session or add a restart feature ?
   }
 

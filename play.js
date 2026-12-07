@@ -2,7 +2,6 @@ const socket = new WebSocket("ws://localhost:8017/ws")
 
 socket.onopen = () => {
   console.log("Websocket connection established")
-  sendMessage("BANK")
   sendMessage("STATUS")
 }
 
@@ -28,6 +27,18 @@ socket.onmessage = (response) => {
 
       case "PLAYER":
         createCardGrid("player-cards", words.slice(1, -1))
+        console.log(words[-1])
+        document.getElementById("player-score").innerHTML = Number(words.at(-1))
+        break;
+
+      case "DEALER":
+        if (line.includes("??")) {
+          createCardGrid("dealer-cards", words.slice(1));   // no dealer total
+          document.getElementById("dealer-score").innerHTML = "??"
+        } else {
+          createCardGrid("dealer-cards", words.slice(1, -1)); // with dealer total
+          document.getElementById("dealer-score").innerHTML = Number(words.at(-1))
+        }
         break;
     }
   }
@@ -40,6 +51,7 @@ function createCardGrid(containerId, cardUrls) {
   container.innerHTML = '';
 
   cardUrls.forEach(url => {
+    if (url === "??") url = "Back";
     const card = document.createElement('img');
     card.src = "/cards/" + url + ".png";
     card.loading = 'lazy' // performance optimization

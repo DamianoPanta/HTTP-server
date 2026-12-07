@@ -50,33 +50,43 @@ class Worker implements Runnable {
       // TODO load session if cookie correspond to a valid sessionId
 
       if (httpHandler.getMethod().equals("GET")) {
-        if (httpHandler.getPath().equals("/")) {
-          httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
-        } else if (httpHandler.getPath().equals("/play.html")) {
-          httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
-        } else if (httpHandler.getPath().equals("/play.css")) {
-          httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
-        } else if (httpHandler.getPath().equals("/play.js")) {
-          httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
-        } else if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png")) {
-          httpHandler.sendCard(outStream, "." + httpHandler.getPath());
-        } else if (httpHandler.getPath().equals("/ws")) {
-          String clientKey;
-          if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
-            if (!httpHandler.upgradeConnection(outStream, clientKey))
+        switch (httpHandler.getPath()) {
+          case "/":
+            httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
+            break;
+
+          case "/play.html":
+            httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
+            break;
+
+          case "/play.css":
+            httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
+            break;
+
+          case "/play.js":
+            httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
+            break;
+
+          case "/ws":
+            String clientKey;
+            if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
+              if (!httpHandler.upgradeConnection(outStream, clientKey))
+                httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
+                    sessionId);
+              else {
+                session.updateWebSocket(socket);
+                return; // don't close the socket
+              }
+            } else
               httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
                   sessionId);
-            else {
-              session.updateWebSocket(socket);
-              return; // don't close the socket
-            }
-          } else
-            httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
-                sessionId);
-        } else if (false) {
-          // TODO send images if path corresponds
-        } else {
-          httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", "text/html", sessionId);
+            break;
+
+          default:
+            if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png"))
+              httpHandler.sendCard(outStream, "." + httpHandler.getPath());
+            else
+              httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", "text/html", sessionId);
         }
       } else if (httpHandler.getMethod().equals("POST")) {
         if (httpHandler.getPayload().startsWith("name=")) {
