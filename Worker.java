@@ -58,6 +58,8 @@ class Worker implements Runnable {
           httpHandler.sendWebPage(outStream, "./play.css", "200 OK", "text/css", sessionId);
         } else if (httpHandler.getPath().equals("/play.js")) {
           httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
+        } else if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png")) {
+          httpHandler.sendCard(outStream, "." + httpHandler.getPath());
         } else if (httpHandler.getPath().equals("/ws")) {
           String clientKey;
           if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {

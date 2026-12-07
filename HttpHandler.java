@@ -246,6 +246,24 @@ class HttpHandler {
     }
   }
 
+  public void sendCard(OutputStream outStream, String filePath) {
+    try {
+      System.out.println(Path.of(filePath));
+      byte[] data = Files.readAllBytes(Path.of(filePath));
+      String header = "HTTP/1.1 200 OK" + CRLF +
+          "Content-Type: image/png" + CRLF +
+          "Content-Length: " + data.length + CRLF +
+          "Connection: close" + CRLF +
+          CRLF;
+
+      outStream.write(header.getBytes(StandardCharsets.UTF_8));
+      outStream.write(data);
+      outStream.flush();
+    } catch (IOException e) {
+      System.err.println("Error reading card image " + e.getMessage());
+    }
+  }
+
   private String escapeHtml(String html) {
     if (html == null)
       return "";
