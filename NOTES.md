@@ -16,10 +16,10 @@ Use only to get the websocket connection
 should at least use the following return codes: 101, 200, 303, 400, 404,
 405, 411, 501 and 505
 
-- [ ] HTTP GET method
+- [x] HTTP GET method
   - [x] request play.html
   - [x] redirection from `/` to `/play.html`
-  - [ ] card assets
+  - [x] card assets
   - [x] request the establishment of websocket connection at `/ws`
 
 - [x] HTTP POST request

@@ -248,7 +248,6 @@ class HttpHandler {
 
   public void sendCard(OutputStream outStream, String filePath) {
     try {
-      System.out.println(Path.of(filePath));
       byte[] data = Files.readAllBytes(Path.of(filePath));
       String header = "HTTP/1.1 200 OK" + CRLF +
           "Content-Type: image/png" + CRLF +
