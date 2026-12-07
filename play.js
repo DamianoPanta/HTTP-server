@@ -2,7 +2,7 @@ const socket = new WebSocket("ws://localhost:8017/ws")
 
 socket.onopen = () => {
   console.log("Websocket connection established")
-  sendMessage()
+  sendMessage("STATUS")
 }
 
 socket.onclose = () => {
@@ -13,16 +13,18 @@ socket.onmessage = (response) => {
   console.log(response.data)
 }
 
-function sendMessage() {
-  console.log("Message sending")
+function sendMessage(message) {
+  console.log("Message sending " + message )
   if (socket.readyState == WebSocket.OPEN) {
-    socket.send("BET" + "\r\n\r\n")
+    socket.send(message + "\r\n\r\n")
   } else {
     alert("WebSocket is not connected")
   }
 }
 
-document.getElementById("betButton").addEventListener("click", sendMessage)
+document.getElementById("BETButton").addEventListener("click", () => {sendMessage("BET " + slider.value);});
+document.getElementById("HITButton").addEventListener("click", () => {sendMessage("HIT");});
+document.getElementById("STANDButton").addEventListener("click", () => {sendMessage("STAND");});
 
 
 const slider = document.getElementById('bet-range');
