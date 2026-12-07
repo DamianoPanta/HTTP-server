@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Random;
@@ -7,22 +8,28 @@ import java.util.Random;
 class Session {
   private int sessionId; // cookie
   private String name;
-  private DeckManager deckManager;
-  private int bankroll;
-  private Round currentRound;
   private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
   private Boolean sessionExpirationWarning; // TODO two step session closing to warn the user and then close resources
   private Socket webSocket;
-  private WebSocket wsInterface;
+  private volatile WebSocket wsInterface = null;
+  private final Object lock = new Object(); // use a private final stable lock
+
+  private final int INITIAL_BANKROLL = 100;
+  private final int MAX_BANKROLL = Integer.MAX_VALUE;
+  private DeckManager deckManager;
+  private int playerBankroll = INITIAL_BANKROLL;
+  private boolean inRound = false;
+  private boolean gameOver = false;
+  Round round;
 
   public Session(int sessionId) {
     this.sessionId = sessionId;
-    this.deckManager = new DeckManager(createDeck());
-    this.bankroll = 100;
-    this.sessionExpirationWarning = false;
-    this.sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
-    this.name = null;
-    this.wsInterface = null;
+    sessionExpirationWarning = false;
+    sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
+    name = null;
+    wsInterface = null;
+
+    deckManager = new DeckManager(createDeck());
   }
 
   public String getSessionName() {
@@ -39,8 +46,39 @@ class Session {
   }
 
   public void updateWebSocket(Socket socket) {
-    this.webSocket = socket;
-    this.wsInterface = new WebSocket(socket);
+    synchronized (lock) {
+      webSocket = socket;
+      boolean firstTime = (wsInterface == null);
+
+      wsInterface = new WebSocket(socket);
+      if (firstTime) {
+        new Thread(this::game).start();
+      }
+    }
+  }
+
+  private void game() {
+    int amount;
+    String request;
+
+    while (!gameOver) {
+      try {
+        synchronized (lock) {
+          request = wsInterface.receive();
+        }
+      } catch (SocketTimeoutException e) {
+        System.err.println("Client takes too long to respond. Close client socket");
+        break;
+      } catch (IOException e) {
+        System.err.println("Error reading from websocket");
+        break;
+      }
+      System.out.println(request);
+      break;
+    }
+
+    System.out.println("Game Over for session " + sessionId);
+    // Close socket and remove session or add a replay feature ?
   }
 
   /**
@@ -69,6 +107,9 @@ class Session {
     }
   }
 
+  /**
+   * @return 52 cards shuffled deck
+   */
   private String[] createDeck() {
     // create card deck
     char[] card_rank = {
