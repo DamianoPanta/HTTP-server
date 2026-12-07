@@ -10,3 +10,10 @@ socket.onopen = () => {
 socket.onclose = () => {
   console.log("WebSocket connection closed")
 }
+
+const slider = document.getElementById('bet-range');
+const output = document.getElementById('bet-value');
+
+slider.addEventListener('input', function() {
+    output.textContent = slider.value; 
+})

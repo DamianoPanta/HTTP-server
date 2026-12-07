@@ -67,7 +67,12 @@
 		<div class="buttons">
 			<!-- <form method="post"> -->
 			<form>
-				<input type="number">
+				
+				<div class="bet-container">
+            		<label for="bet-range">Mise : <span id="bet-value">1</span> jetons</label>
+            		<input type="range" id="bet-range" min="1" max="100" value="1">
+       			</div>
+
 				<input type="submit" value="BET">
 				<input type="button" value="HIT">
 				<input type="button" value="STAND">
