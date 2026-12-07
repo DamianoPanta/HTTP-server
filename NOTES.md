@@ -20,7 +20,7 @@ should at least use the following return codes: 101, 200, 303, 400, 404,
   - [x] request play.html
   - [x] redirection from `/` to `/play.html`
   - [ ] card assets
-  - [ ] request the establishment of websocket connection at `/ws`
+  - [x] request the establishment of websocket connection at `/ws`
 
 - [x] HTTP POST request
   - [x] update username then redirection
@@ -29,10 +29,12 @@ should at least use the following return codes: 101, 200, 303, 400, 404,
 Exchange the player's actions and the server's responses
 See Websocket.java
 
+- [ ] Blackjack game
 - [ ] New command compare to project 1, STATUS
 
 # Browser
 Acts as the client
+- [x] Websocket connection
 
 Web page needs to contain
 - [x] game logo as base64
