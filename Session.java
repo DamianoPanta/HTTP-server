@@ -3,6 +3,7 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 
 class Session {
@@ -58,10 +59,10 @@ class Session {
   }
 
   private void game() {
-    int amount;
+    int bet;
     String request;
 
-    while (!gameOver) {
+    gameLoop: while (!gameOver) {
       try {
         synchronized (lock) {
           request = wsInterface.receive();
@@ -75,33 +76,149 @@ class Session {
       }
 
       System.out.println(request);
+      request = request.replaceAll("[\\r\\n]", "");
       String[] words = request.split(" ");
+      StringBuilder response = new StringBuilder();
 
       switch (words[0]) {
         case "STATUS":
-          if (!inRound) {
-            synchronized (lock) {
-              try {
-                wsInterface.send("NO ACTIVE ROUND\r\n\r\n");
-              } catch (IOException e) {
-                System.err.println("Error sending message to client");
-              }
-            }
-            continue;
-          }
+          if (!inRound)
+            response.append("NO ACTIVE ROUND\r\n\r\n");
           // else: get round hand and send it
           break;
 
         case "BET":
-          if (words.length != 2) {
+          if (words.length != 2 || !words[1].matches("[1-9][0-9]*"))
+            response.append("INVALID BET\r\n\r\n");
 
+          else {
+            try {
+              bet = Integer.parseInt(words[1]);
+            } catch (NumberFormatException e) {
+              response.append("INVALID BET\r\n\r\n");
+              continue gameLoop;
+            }
+
+            if (bet > playerBankroll)
+              response.append("INSUFFICIENT FUNDS\r\n\r\n");
+            else if (inRound)
+              response.append("ROUND IN PROGRESS");
+            else {
+              playerBankroll -= bet;
+              round = new Round(deckManager, bet);
+              inRound = true;
+              handleRoundOutcome(round, round.start(), response);
+            }
           }
+          break;
+
+        case "HIT":
+          if (!inRound)
+            response.append("NO ACTIVE ROUND\r\n\r\n");
+          else
+            handleRoundOutcome(round, round.hit(), response);
+
+          break;
+
+        case "STAND":
+          if (!inRound)
+            response.append("NO ACTIVE ROUND\r\n\r\n");
+          else
+            handleRoundOutcome(round, round.stand(), response);
+
+          break;
+
+        case "BANK":
+          addBankResponse(response);
+          break;
+
+        case "QUIT":
+          gameOver = true;
+          break;
+
+        default:
+          response.append("WRONG\r\n\r\n");
+          break;
       }
-      break;
+
+      synchronized (lock) {
+        try {
+          wsInterface.send(response.toString());
+        } catch (IOException e) {
+          System.err.println("Erro sending response to client");
+        }
+      }
     }
 
     System.out.println("Game Over for session " + sessionId);
     // Close socket and remove session or add a replay feature ?
+  }
+
+  private void handleRoundOutcome(Round round, RoundOutcome outcome, StringBuilder response) {
+    addHandResponse(round, response);
+    if (outcome != null) {
+      long updated = (long) playerBankroll + outcome.settle(round.getBet());
+      inRound = false;
+
+      if (updated >= MAX_BANKROLL) { // player max the game
+        playerBankroll = MAX_BANKROLL;
+        gameOver = true;
+        addRoundstatusResponse(round, outcome, 0, response);
+        addGameoverResponse(response);
+      } else {
+        int gain = (int) updated - playerBankroll;
+        playerBankroll = (int) updated;
+        if (deckManager.getDeckIndex() < 3 || playerBankroll <= 0) {
+          gameOver = true;
+          addRoundstatusResponse(round, outcome, gain, response);
+          addGameoverResponse(response);
+        } else
+          addRoundstatusResponse(round, outcome, gain, response);
+      }
+    }
+  }
+
+  void addBankResponse(StringBuilder response) {
+    response.append("BANKROLL " + playerBankroll + "\r\n");
+  }
+
+  void addHandResponse(Round round, StringBuilder response) {
+    List<String> playerCard = round.getPlayerCard();
+    List<String> dealerCard = round.getDealerCard();
+    int playerTotal = round.getPlayerTotal();
+    int dealerTotal = round.getDealerTotal();
+
+    response.append("PLAYER " + String.join(" ", playerCard) + " " + playerTotal + "\r\n");
+    if (!round.getDealerCardVisible()) {
+      String temp = dealerCard.get(1);
+      dealerCard.set(1, "??");
+      response.append("DEALER " + String.join(" ", dealerCard) + "\r\n");
+      dealerCard.set(1, temp);
+    } else
+      response.append("DEALER " + String.join(" ", dealerCard) + " " + dealerTotal + "\r\n");
+  }
+
+  void addRoundstatusResponse(Round round, RoundOutcome outcome, int gain, StringBuilder response) {
+    int bet = round.getBet();
+    switch (outcome) {
+      case BLACKJACK:
+        response.append("BLACKJACK " + (gain - bet) + "\r\n");
+        break;
+      case WIN:
+        response.append("WIN " + (gain - bet) + "\r\n");
+        break;
+      case LOSE:
+        response.append("LOSE " + bet + "\r\n");
+        break;
+      case PUSH:
+        response.append("PUSH 0\r\n");
+        break;
+    }
+  }
+
+  void addGameoverResponse(StringBuilder response) {
+    response.append("GAME OVER\r\n");
+    addBankResponse(response);
   }
 
   /**
