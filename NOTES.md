@@ -55,7 +55,7 @@ Web page needs to contain
 
 
 
-# Testing
+# Testing/Remark
 ## Cookies
 Tested by printing the cookie received and send on the server side and checking if the browser cookie corresponds or is updated
 
@@ -85,9 +85,15 @@ The second problem is special characters. There is no problem with a html forms 
 But if we want our server to be robust to potential extensions, we need to handle the reading at a byte level and not at characters level
 because it will break in case of POST request sent by javascript with special characters.
 
+### XSS
+Our session name update method can be subject to XSS attacks (Cross-site scripting). Indeed if we include the session name in plain text in the html page, an attacker could simply put <script></script> in the forms input to execute any code he wants. This is dangerous if we want to display a leaderboard which display all the usernames.
+The attacker would be able to execute code on other clients !
+
 ## HTTP request parsing
 Tried to make the most general http parser in HttpHandler and let the Worker class check if it is what the game expects
 
 # IA usage
 Claude Sonnet 5.5 suggests me the use of BufferedInputStream and ByteArrayOutputStream instead of a BufferedReader for the nextRequest method in HttpHanlder
 to resolve my problem with POST requests. The implementation was made by myself.
+Generative AI was used to check how to implements the session name update because I was not sure about my understanding of the statement.
+It gives me the hint of a placeholder but the rest was my made by myself. I was already aware of XSS attacks but I ask him all the characters I needed to escape for the `escapeHTML` function.

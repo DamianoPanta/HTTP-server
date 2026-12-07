@@ -8,6 +8,8 @@ import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -191,48 +193,73 @@ class HttpHandler {
     return true;
   }
 
-  public void sendWebPage(OutputStream outStream, String filePath, String responseStatusCode, String contentType,
-      int sessionId) {
-    int chunkSize = 128;
-    char[] buffer = new char[chunkSize];
+  public void sendWebPage(OutputStream outStream, String filePath,
+      String responseStatusCode, String contentType, int sessionId) {
+    try {
+      // read file and replace potential placeholder
+      String html = Files.readString(Path.of(filePath), StandardCharsets.UTF_8);
+      Session s = SessionHandler.getSession(sessionId);
+      String name = (s != null) ? s.getSessionName() : "";
+      html = html.replace("{{SESSION_NAME}}", escapeHtml(name));
 
-    StringBuilder header = new StringBuilder();
-    header.append("HTTP/1.1 " + responseStatusCode + CRLF +
-        "Content-Type: " + contentType + "; charset=utf-8" + CRLF +
-        "Transfer-Encoding: chunked" + CRLF +
-        "Connection: close" + CRLF); // no keep-alive
+      // use bytes for the rest
+      byte[] htmlBytes = html.getBytes(StandardCharsets.UTF_8);
 
-    if (sessionId != -1)
-      header.append("Set-Cookie: SESSID=" + sessionId + "; path=/; Max-Age=600; HttpOnly" + CRLF);
+      // headers
+      StringBuilder header = new StringBuilder();
+      header.append("HTTP/1.1 ").append(responseStatusCode).append(CRLF)
+          .append("Content-Type: ").append(contentType).append("; charset=utf-8").append(CRLF)
+          .append("Transfer-Encoding: chunked").append(CRLF)
+          .append("Connection: close").append(CRLF);
+      if (sessionId != -1) {
+        header.append("Set-Cookie: SESSID=").append(sessionId)
+            .append("; path=/; Max-Age=600; HttpOnly").append(CRLF);
+      }
+      header.append(CRLF);
+      outStream.write(header.toString().getBytes(StandardCharsets.UTF_8));
 
-    header.append(CRLF);
+      // send with chunked encoding
+      final int CHUNK_SIZE = 128;
+      int offset = 0;
+      while (offset < htmlBytes.length) {
+        int len = Math.min(CHUNK_SIZE, htmlBytes.length - offset);
 
-    try (FileReader file = new FileReader(filePath);) {
-      int i;
-      String block;
+        // send size in hexa
+        outStream.write((Integer.toHexString(len) + CRLF)
+            .getBytes(StandardCharsets.US_ASCII));
 
-      outStream.write(header.toString().getBytes());
-      outStream.flush();
+        outStream.write(htmlBytes, offset, len);
 
-      while ((i = file.read(buffer)) != -1) { // send by chunked encoding
-        // recompute real size in case of special characters (UTF-8 characters not
-        // always on 8 bits)
-        byte[] data = new String(buffer, 0, i).getBytes();
-        block = Integer.toHexString(data.length) + CRLF + new String(buffer, 0, i) + CRLF;
-        outStream.write(block.getBytes());
-        outStream.flush();
+        outStream.write(CRLF.getBytes(StandardCharsets.US_ASCII));
+
+        offset += len;
       }
 
-      block = 0 + CRLF + CRLF;
-      outStream.write(block.getBytes());
+      // end of chunked encoding
+      outStream.write(("0" + CRLF + CRLF).getBytes(StandardCharsets.US_ASCII));
       outStream.flush();
 
     } catch (FileNotFoundException e) {
-      System.err.println("File " + filePath + " not found" + e.getMessage());
+      System.err.println("File " + filePath + " not found: " + e.getMessage());
     } catch (IOException e) {
-      System.err.println("Error reading from " + filePath + " file" + e.getMessage());
-      e.printStackTrace();
+      System.err.println("Error sending " + filePath + ": " + e.getMessage());
     }
+  }
 
+  private String escapeHtml(String html) {
+    if (html == null)
+      return "";
+    StringBuilder sb = new StringBuilder(html.length());
+    for (char c : html.toCharArray()) {
+      switch (c) {
+        case '&' -> sb.append("&amp;");
+        case '<' -> sb.append("&lt;");
+        case '>' -> sb.append("&gt;");
+        case '"' -> sb.append("&quot;");
+        case '\'' -> sb.append("&#39;");
+        default -> sb.append(c);
+      }
+    }
+    return sb.toString();
   }
 }

@@ -1,9 +1,7 @@
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
-import java.io.InputStreamReader;
 
 /**
  * Worker
@@ -64,13 +62,15 @@ class Worker implements Runnable {
           String clientKey;
           if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
             if (!httpHandler.upgradeConnection(outStream, clientKey))
-              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html", sessionId);
+              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
+                  sessionId);
             else {
               session.updateWebSocket(socket);
               return; // don't close the socket
             }
-          } else 
-              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html", sessionId);
+          } else
+            httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
+                sessionId);
         } else if (false) {
           // TODO send images if path corresponds
         } else {

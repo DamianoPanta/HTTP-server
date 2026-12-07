@@ -22,6 +22,11 @@ class Session {
     this.sessionExpirationWarning = false;
     this.sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
     this.name = null;
+    this.wsInterface = null;
+  }
+
+  public String getSessionName() {
+    return name;
   }
 
   public void updateSessionExpiration() {
