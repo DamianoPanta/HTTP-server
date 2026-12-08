@@ -9,7 +9,11 @@ socket.onclose = () => {
   console.log("WebSocket connection closed")
 }
 
-socket.onmessage = (response) => {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+socket.onmessage = async (response) => {
   response = response.data
   const cleanResponse = response.split(/\r?\n|\r/).filter(Boolean)
 
@@ -24,12 +28,14 @@ socket.onmessage = (response) => {
         document.getElementById("bankroll-amount").innerHTML = bankroll
         slider.setAttribute("max", bankroll)
         break;
+        
 
       case "PLAYER":
         createCardGrid("player-cards", words.slice(1, -1))
         console.log(words[-1])
         document.getElementById("player-score").innerHTML = Number(words.at(-1))
         break;
+        
 
       case "DEALER":
         if (line.includes("??")) {
@@ -39,6 +45,19 @@ socket.onmessage = (response) => {
           createCardGrid("dealer-cards", words.slice(1, -1)); // with dealer total
           document.getElementById("dealer-score").innerHTML = Number(words.at(-1))
         }
+        break;
+        
+
+      case "WIN":
+        await sleep(2000);
+
+        document.getElementById("player-cards").innerHTML = "";
+        document.getElementById("dealer-cards").innerHTML = "";
+        document.getElementById("game-message").textContent="YOU WIN!";
+
+        await sleep(3000);
+        document.getElementById("game-message").textContent="";
+
         break;
     }
   }

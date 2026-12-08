@@ -62,17 +62,19 @@ body {
 }
 
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  display: flex;           
+  flex-wrap: nowrap;       
+  justify-content: center; 
+  align-items: center;
+  gap: 10px;               
   width: 100%;
+  min-height: 110px;       
 }
-
 .cards img {
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-  /* border-radius: 8px; */
+  max-width: 100px;        
+  min-width: 0;            
+  height: auto;            
+  flex-shrink: 1;          
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
