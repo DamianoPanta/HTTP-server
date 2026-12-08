@@ -27,7 +27,7 @@ body {
   color: white;
 
   width: 567px;
-  min-height: 267px;
+  height: 350px;
   padding: 30px;
   margin: 0 auto;
   border: 10px solid #5a3a1a;
@@ -39,9 +39,12 @@ body {
   font-family: Lucida Console, monospace;
   font-size: 18px;
 
-  display: flex;
+  box-sizing: border-box;
+  min-height: 350px;
+  height: auto;
+  display:flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
 
 }
 
@@ -50,6 +53,8 @@ body {
   width: 95%;
   margin: 0 auto;
   padding: 10px 0;
+
+  box-sizing: border-box;
 }
 
 .dealer-hand::after {
@@ -58,7 +63,7 @@ body {
   border-bottom: 1px solid rgba(200, 200, 200, 0.5);
   width: 75%;
   height: 1px;
-  margin: 15px auto 0 auto;
+  margin: 15px auto 15px auto;
 }
 
 .cards {
@@ -68,7 +73,7 @@ body {
   align-items: center;
   gap: 10px;               
   width: 100%;
-  min-height: 110px;       
+  min-height: 85px;       
 }
 .cards img {
   max-width: 100px;        
@@ -108,6 +113,38 @@ body {
   gap: 8px;
   color: black;
   font-family: Lucida Console, monospace;
+}
+
+.message-container{
+
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dealer-scoreboard h2,
+.player-scoreboard h2{
+  margin: 0 0 6px 0;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+}
+
+.dealer-scoreboard ,
+.player-scoreboard {
+
+  font-variant-numeric: tabular-nums;
+}
+
+#game-message{
+
+  font-family: Georgia, serif;
+  font-size: 24px;
+  align-items: center;
+
 }
 
 .buttons button {

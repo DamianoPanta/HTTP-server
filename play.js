@@ -49,13 +49,37 @@ socket.onmessage = async (response) => {
         
 
       case "WIN":
-        await sleep(2000);
+        await sleep(1300);
 
         document.getElementById("player-cards").innerHTML = "";
         document.getElementById("dealer-cards").innerHTML = "";
         document.getElementById("game-message").textContent="YOU WIN!";
 
-        await sleep(3000);
+        await sleep(2000);
+        document.getElementById("game-message").textContent="";
+
+        break;
+
+      case "LOSE":
+        await sleep(1300);
+
+        document.getElementById("player-cards").innerHTML = "";
+        document.getElementById("dealer-cards").innerHTML = "";
+        document.getElementById("game-message").textContent="YOU LOSE!";
+
+        await sleep(2000);
+        document.getElementById("game-message").textContent="";
+
+        break;
+
+      case "PUSH":
+        await sleep(1300);
+
+        document.getElementById("player-cards").innerHTML = "";
+        document.getElementById("dealer-cards").innerHTML = "";
+        document.getElementById("game-message").textContent="IT'S A TIE!";
+
+        await sleep(2000);
         document.getElementById("game-message").textContent="";
 
         break;
