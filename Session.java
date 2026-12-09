@@ -161,6 +161,7 @@ class Session {
       System.err.println("Error closing webSocket at game over");
     }
     System.out.println("Session " + sessionId + " exit the game");
+    SessionHandler.removeSession(this.sessionId, this);
     // Remove session or add a restart feature ?
   }
 
