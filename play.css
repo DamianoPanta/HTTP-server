@@ -115,13 +115,6 @@ body {
   font-family: Lucida Console, monospace;
 }
 
-.message-container{
-
-  display:flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 .dealer-scoreboard h2,
 .player-scoreboard h2{
   margin: 0 0 6px 0;
@@ -139,12 +132,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-#game-message{
+.message-container{
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+}
 
+#game-message{
   font-family: Georgia, serif;
   font-size: 24px;
-  align-items: center;
-
 }
 
 .buttons button {

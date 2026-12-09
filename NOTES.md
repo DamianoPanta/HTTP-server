@@ -29,8 +29,8 @@ should at least use the following return codes: 101, 200, 303, 400, 404,
 Exchange the player's actions and the server's responses
 See Websocket.java
 
+- [x] New command compare to project 1, STATUS
 - [ ] Blackjack game
-- [ ] New command compare to project 1, STATUS
 
 # Browser
 Acts as the client
@@ -40,10 +40,10 @@ Web page needs to contain
 - [x] game logo as base64
 - [x] Message the user if JavaScript is disabled in its browser.
 - [x] form text field to update the player name
-- [ ] form to place a bet (sends BET request when submitted)
-- [ ] hit button
-- [ ] stand button
-- [ ] display player and dealer hands, their totals and the player bankroll
+- [x] form to place a bet (sends BET request when submitted)
+- [x] hit button
+- [x] stand button
+- [x] display player and dealer hands, their totals and the player bankroll
 
 
 # Server

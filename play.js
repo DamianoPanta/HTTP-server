@@ -16,8 +16,10 @@ function sleep(ms) {
 socket.onmessage = async (response) => {
   response = response.data
   const cleanResponse = response.split(/\r?\n|\r/).filter(Boolean)
+  let inRound = false
+  let gameOver = false
 
-  if (cleanResponse === "NO ACTIVE ROUND") inRound = false    // TODO display messages on web page
+  if (cleanResponse === "NO ACTIVE ROUND") inRound = false
 
   for (const line of cleanResponse) {
     const words = line.split(' ').filter(Boolean)
@@ -27,6 +29,7 @@ socket.onmessage = async (response) => {
         bankroll = Number(words[1])
         document.getElementById("bankroll-amount").innerHTML = bankroll
         slider.setAttribute("max", bankroll)
+        output.textContent = slider.value;
         break;
         
 
@@ -34,6 +37,7 @@ socket.onmessage = async (response) => {
         createCardGrid("player-cards", words.slice(1, -1))
         console.log(words[-1])
         document.getElementById("player-score").innerHTML = Number(words.at(-1))
+        inRound = true
         break;
         
 
@@ -45,46 +49,64 @@ socket.onmessage = async (response) => {
           createCardGrid("dealer-cards", words.slice(1, -1)); // with dealer total
           document.getElementById("dealer-score").innerHTML = Number(words.at(-1))
         }
+        inRound = true
         break;
-        
 
-      case "WIN":
-        await sleep(1300);
+      case "BLACKJACK":
+        document.getElementById("game-message").textContent="BLACKJACK !"
+
+        await sleep(5000);
 
         document.getElementById("player-cards").innerHTML = "";
         document.getElementById("dealer-cards").innerHTML = "";
+        inRound = false
+        break;
+
+      case "WIN":
         document.getElementById("game-message").textContent="YOU WIN!";
 
-        await sleep(2000);
-        document.getElementById("game-message").textContent="";
+        await sleep(5000);
 
+        document.getElementById("player-cards").innerHTML = "";
+        document.getElementById("dealer-cards").innerHTML = "";
+        inRound = false
         break;
 
       case "LOSE":
-        await sleep(1300);
+        document.getElementById("game-message").textContent="YOU LOSE!";
+
+        await sleep(5000);
 
         document.getElementById("player-cards").innerHTML = "";
         document.getElementById("dealer-cards").innerHTML = "";
-        document.getElementById("game-message").textContent="YOU LOSE!";
-
-        await sleep(2000);
-        document.getElementById("game-message").textContent="";
-
+        inRound = false
         break;
 
       case "PUSH":
-        await sleep(1300);
+        document.getElementById("game-message").textContent="IT'S A TIE!";
+
+        await sleep(5000);
 
         document.getElementById("player-cards").innerHTML = "";
         document.getElementById("dealer-cards").innerHTML = "";
-        document.getElementById("game-message").textContent="IT'S A TIE!";
-
-        await sleep(2000);
-        document.getElementById("game-message").textContent="";
-
+        inRound = false
         break;
+
+      case "GAME": // for "GAME OVER", follow a WIN, LOSE, PUSH, BLACKJACK so game already clean up
+        gameOver = true;
     }
   }
+
+  if (gameOver) {
+    document.getElementById("player-score").innerHTML = "";
+    document.getElementById("dealer-score").innerHTML = "";
+    document.getElementById("game-message").textContent="GAME OVER"
+  } else if (!inRound) {
+    document.getElementById("player-score").innerHTML = "";
+    document.getElementById("dealer-score").innerHTML = "";
+    document.getElementById("game-message").textContent="Place a bet to start the round !"
+  }
+  else document.getElementById("game-message").textContent=""
 }
 
 function createCardGrid(containerId, cardUrls) {
@@ -119,6 +141,7 @@ document.getElementById("STANDButton").addEventListener("click", () => { sendMes
 const slider = document.getElementById('bet-range');
 const output = document.getElementById('bet-value');
 
+output.textContent = slider.value;
 slider.addEventListener('input', function() {
   output.textContent = slider.value;
 })
