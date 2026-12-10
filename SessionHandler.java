@@ -15,7 +15,7 @@ public class SessionHandler {
   static private ConcurrentHashMap<Integer, String> sessionsScore = new ConcurrentHashMap<>();
   static private ScheduledExecutorService sessionExpirationChecker = Executors.newSingleThreadScheduledExecutor();
   static private final int maxSession = 1000;
-  public static final int sessionLifeTime = 60; // 10 minutes of inactivity
+  public static final int sessionLifeTime = 600; // 10 minutes of inactivity
   private static int index = 1; // index for general session names
 
   public SessionHandler() {
@@ -117,10 +117,13 @@ public class SessionHandler {
   // checker threads that check expiration of sessions
   Runnable checker = () -> {
     sessions.forEach((key, session) -> {
-      Boolean expired = session.isExpired();
-      if (expired) {
-        removeSession(key, session);
-        // TODO how to update the cookie to an expired date ?
+      try {
+        Boolean expired = session.isExpired();
+        if (expired) {
+          removeSession(key, session);
+        }
+      } catch (Exception e) {
+        System.err.println("Error in the checker: " + e.getMessage());
       }
     });
   };

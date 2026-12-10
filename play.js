@@ -7,18 +7,17 @@ socket.onopen = () => {
 
 socket.onclose = () => {
   console.log("WebSocket connection closed")
-  alert("Your session is over, reload the page to start a new one")
 }
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+let inRound = false
+let gameOver = false
 socket.onmessage = async (response) => {
   response = response.data
   const cleanResponse = response.split(/\r?\n|\r/).filter(Boolean)
-  let inRound = false
-  let gameOver = false
 
   if (cleanResponse[0] === "EXPIRATION") {
     console.log("expiration")
@@ -158,7 +157,7 @@ function sendMessage(message) {
   if (socket.readyState == WebSocket.OPEN) {
     socket.send(message + "\r\n\r\n")
   } else {
-    alert("WebSocket is not connected")
+    alert("WebSocket is not connected, reload the page to start a new game")
   }
 }
 

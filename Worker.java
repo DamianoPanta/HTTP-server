@@ -27,27 +27,14 @@ class Worker implements Runnable {
   public void run() {
     System.out.println("Worker started for " + socket.getRemoteSocketAddress());
 
-    if (httpHandler.nextRequest(inStream)) { // read request from browser
+    if (httpHandler.nextRequest(inStream)) {
 
-      int sessionId = httpHandler.getCookie(); // get the potential cookie
-      if (sessionId != -1) {
-        Session session = SessionHandler.getSession(sessionId); // retrieve the corresponding session
-        if (session == null) {
-          // TODO notify the clients that his session has expired or no longer exists
-          // (send intermediate web page ??, with cookie expiration ??)
-          sessionId = SessionHandler.createSession();
-          // TODO handle overload
-        } else {
-          session.updateSessionExpiration(); // session activity so update expiration time
-        }
-      } else {
-        sessionId = SessionHandler.createSession();
-        // TODO handle overload
+      int sessionId = httpHandler.getCookie();
+      Session session = (sessionId != -1) ? SessionHandler.getSession(sessionId) : null;
+
+      if (session != null) {
+        session.updateSessionExpiration();
       }
-
-      // at this point, valid sessionId
-      Session session = SessionHandler.getSession(sessionId);
-      // TODO load session if cookie correspond to a valid sessionId
 
       if (httpHandler.getMethod().equals("GET")) {
         switch (httpHandler.getPath()) {
@@ -56,6 +43,15 @@ class Worker implements Runnable {
             break;
 
           case "/play.html":
+            if (session == null) {
+              sessionId = SessionHandler.createSession();
+              if (sessionId == -1) {
+                httpHandler.sendWebPage(outStream, "./overload.html",
+                    "503 Service Unavailable", "text/html", -1);
+                break;
+              }
+              session = SessionHandler.getSession(sessionId);
+            }
             httpHandler.sendWebPage(outStream, "./play.html", "200 OK", "text/html", sessionId);
             break;
 
@@ -68,44 +64,50 @@ class Worker implements Runnable {
             break;
 
           case "/ws":
+            if (session == null) {
+              httpHandler.sendWebPage(outStream, "./badRequest.html",
+                  "400 Bad Request", "text/html", -1);
+              break;
+            }
             String clientKey;
             if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
-              if (!httpHandler.upgradeConnection(outStream, clientKey))
-                httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
-                    sessionId);
-              else {
+              if (!httpHandler.upgradeConnection(outStream, clientKey)) {
+                httpHandler.sendWebPage(outStream, "./overload.html",
+                    "500 Internal Server Error", "text/html", sessionId);
+              } else {
                 session.updateWebSocket(socket);
-                return; // don't close the socket
+                return; // WebSocket : don't close the socket !
               }
-            } else
-              httpHandler.sendWebPage(outStream, "./serverError.html", "500 Internal Server Error", "text/html",
-                  sessionId);
+            } else {
+              httpHandler.sendWebPage(outStream, "./overlead.html",
+                  "500 Internal Server Error", "text/html", sessionId);
+            }
             break;
 
           default:
             if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png"))
               httpHandler.sendCard(outStream, "." + httpHandler.getPath());
             else
-              httpHandler.sendWebPage(outStream, "./notFound.html", "404 Not Found", "text/html", sessionId);
+              httpHandler.sendWebPage(outStream, "./notFound.html",
+                  "404 Not Found", "text/html", sessionId);
         }
       } else if (httpHandler.getMethod().equals("POST")) {
-        if (httpHandler.getPayload().startsWith("name=")) {
+        if (session != null && httpHandler.getPayload().startsWith("name=")) {
           String[] content = httpHandler.getPayload().split("=", 2);
           session.updateSessionName(content[1]);
-          httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         }
+        httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
       } else {
-        httpHandler.sendWebPage(outStream, "./badRequest.html", "400 Bad Request", "text/html", sessionId);
+        httpHandler.sendWebPage(outStream, "./badRequest.html",
+            "400 Bad Request", "text/html", sessionId);
       }
 
-    }
-
-    System.out.println("\nWorker finished");
-
-    try {
-      socket.close();
-    } catch (IOException e) {
-      System.err.println("Error closing a worker socket" + e.getMessage());
+      System.out.println("\nWorker finished");
+      try {
+        socket.close();
+      } catch (IOException e) {
+        System.err.println("Error closing a worker socket" + e.getMessage());
+      }
     }
   }
 }

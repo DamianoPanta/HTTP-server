@@ -85,6 +85,7 @@ class Session {
       }
 
       updateSessionExpiration();
+      StringBuilder response = new StringBuilder();
 
       synchronized (gameLock) { // one command at a time
         if (ws != wsInterface || gameOver)
@@ -93,7 +94,6 @@ class Session {
         int bet;
         request = request.replaceAll("[\\r\\n]", "");
         String[] words = request.split(" ");
-        StringBuilder response = new StringBuilder();
 
         switch (words[0]) {
           case "STATUS":
@@ -120,7 +120,7 @@ class Session {
               if (bet > playerBankroll)
                 response.append("INSUFFICIENT FUNDS\r\n\r\n");
               else if (inRound)
-                response.append("ROUND IN PROGRESS");
+                response.append("ROUND IN PROGRESS\r\n\r\n");
               else {
                 playerBankroll -= bet;
                 round = new Round(deckManager, bet);
@@ -161,25 +161,25 @@ class Session {
 
         addBankResponse(response); // CHECK always add the bankroll ?
 
-        synchronized (lock) { // one writer at a time
-          try {
-            System.out.println(response.toString());
-            wsInterface.send(response.toString());
-          } catch (IOException e) {
-            System.err.println("Erro sending response to client");
-          }
+      }
+
+      synchronized (lock) { // one writer at a time
+        try {
+          System.out.println(response.toString());
+          wsInterface.send(response.toString());
+        } catch (IOException e) {
+          System.err.println("Erro sending response to client");
         }
       }
     }
 
-    closeQuietly(socket); // close the socket
-    synchronized (lock) {
-      if (ws == wsInterface) // only if still the same
-        wsInterface = null;
+    if (ws == wsInterface) {// only if still the same
+      wsInterface = null;
     }
 
     if (gameOver)
       SessionHandler.removeSession(sessionId, this);
+
     // Remove session or add a restart feature ?
   }
 
@@ -190,6 +190,7 @@ class Session {
       inRound = false;
 
       if (updated >= MAX_BANKROLL) { // player max the game
+
         playerBankroll = MAX_BANKROLL;
         gameOver = true;
         addRoundstatusResponse(round, outcome, 0, response);
@@ -267,15 +268,16 @@ class Session {
       if (sessionExpirationWarning == false) {
         sessionExpirationTime = now + 60; // align to be consistent
         synchronized (lock) {
-          try {
-            wsInterface.send("EXPIRATION\r\n\r\n");
-          } catch (IOException e) {
-            System.err.println("Erro sending message with wsInterface " + e.getMessage());
+          if (wsInterface != null) {
+            try {
+              wsInterface.send("EXPIRATION\r\n\r\n");
+            } catch (IOException e) {
+              System.err.println("Erro sending message with wsInterface " + e.getMessage());
+            }
           }
         }
       }
       sessionExpirationWarning = true;
-      // TODO update web page with warning
     }
     return false;
   }
