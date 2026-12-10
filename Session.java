@@ -264,8 +264,16 @@ class Session {
     if (sessionExpirationTime < now)
       return true;
     else if (sessionExpirationTime < now + 60) { // 1 minutes from session expiration
-      if (sessionExpirationWarning == false)
+      if (sessionExpirationWarning == false) {
         sessionExpirationTime = now + 60; // align to be consistent
+        synchronized (lock) {
+          try {
+            wsInterface.send("EXPIRATION\r\n\r\n");
+          } catch (IOException e) {
+            System.err.println("Erro sending message with wsInterface " + e.getMessage());
+          }
+        }
+      }
       sessionExpirationWarning = true;
       // TODO update web page with warning
     }

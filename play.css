@@ -8,6 +8,10 @@ body {
   padding: 10px;
 }
 
+.noscript:empty {
+  display: none;
+}
+
 #title {
   margin-left: 20px;
 }

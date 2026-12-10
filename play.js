@@ -20,12 +20,14 @@ socket.onmessage = async (response) => {
   let inRound = false
   let gameOver = false
 
-  if (cleanResponse === "NO ACTIVE ROUND") inRound = false
+  if (cleanResponse[0] === "EXPIRATION") {
+    console.log("expiration")
+    document.getElementById("expiration").textContent = "Session will expire in less than one minute, please press a button to keep your session awake"
+  }
+  if (cleanResponse[0] === "NO ACTIVE ROUND") inRound = false
 
   const firstWord = cleanResponse[0].split(' ', 2)[0]
-  console.log(firstWord)
   if (firstWord === "LEADERBOARD") {
-    console.log(cleanResponse)
     const matches = cleanResponse[0].match(/(?<=\[)(.*?)(?=\])/)[0]
       .split(", ")
       .map(s => s.trim());
@@ -160,9 +162,9 @@ function sendMessage(message) {
   }
 }
 
-document.getElementById("BETButton").addEventListener("click", () => { sendMessage("BET " + slider.value); });
-document.getElementById("HITButton").addEventListener("click", () => { sendMessage("HIT"); });
-document.getElementById("STANDButton").addEventListener("click", () => { sendMessage("STAND"); });
+document.getElementById("BETButton").addEventListener("click", () => { sendMessage("BET " + slider.value); document.getElementById("expiration").innerHTML = '' });
+document.getElementById("HITButton").addEventListener("click", () => { sendMessage("HIT"); document.getElementById("expiration").innerHTML = '' });
+document.getElementById("STANDButton").addEventListener("click", () => { sendMessage("STAND"); document.getElementById("expiration").innerHTML = '' });
 
 
 const slider = document.getElementById('bet-range');
