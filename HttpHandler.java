@@ -92,20 +92,17 @@ class HttpHandler {
           httpPath = words[1];
         } else if (words[0].equals("POST")) { // handle POST request
           httpMethod = words[0];
-        } else if (words[0].equals("Cookie:")
-            && words[1].startsWith("SESSID=")) { // check if cookie set by an existing session
-          try {
-            httpCookie = Integer.parseInt(words[1].split("=", 2)[1]);
-          } catch (NumberFormatException e) {
-            System.err.println("Invalid cookie" + e.getMessage());
-          }
-        } else if (words[0].equals("Content-Length:")) {
+        } else if (words[0].regionMatches(true, 0, "Cookie:", 0, 7)) {
+          int parsed = parseSessionCookie(request.substring(request.indexOf(':') + 1));
+          if (parsed != -1)
+            httpCookie = parsed;
+        } else if (words[0].regionMatches(true, 0, "Content-Length:", 0, 15)) {
           try {
             httpContentLength = Integer.parseInt(words[1]);
           } catch (NumberFormatException e) {
             System.err.println("Invalid content length" + e.getMessage());
           }
-        } else if (words[0].equals("Sec-WebSocket-Key:")) {
+        } else if (words[0].regionMatches(true, 0, "Sec-WebSocket-Key:", 0, 18)) {
           httpWsKey = words[1];
         }
         System.out.println(request);
@@ -130,7 +127,9 @@ class HttpHandler {
       }
 
       return true;
-    } catch (SocketTimeoutException e) {
+    } catch (
+
+    SocketTimeoutException e) {
       System.err.println("Client inactive for too long, deconnexion");
       return false;
     } catch (IOException e) {
@@ -261,6 +260,26 @@ class HttpHandler {
     } catch (IOException e) {
       System.err.println("Error reading card image " + e.getMessage());
     }
+  }
+
+  private int parseSessionCookie(String cookieHeader) {
+    if (cookieHeader == null)
+      return -1;
+    for (String pair : cookieHeader.split(";")) {
+      String kv = pair.trim();
+      int eq = kv.indexOf('=');
+      if (eq <= 0) // pas de '=' ou nom vide
+        continue;
+      if (!kv.substring(0, eq).trim().equals("SESSID")) // nom sensible à la casse
+        continue;
+      try {
+        return Integer.parseInt(kv.substring(eq + 1).trim());
+      } catch (NumberFormatException e) {
+        System.err.println("Invalid SESSID cookie value: " + e.getMessage());
+        return -1;
+      }
+    }
+    return -1;
   }
 
   private String escapeHtml(String html) {
