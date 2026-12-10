@@ -7,6 +7,7 @@ socket.onopen = () => {
 
 socket.onclose = () => {
   console.log("WebSocket connection closed")
+  alert("Your session is over, reload the page to start a new one")
 }
 
 function sleep(ms) {

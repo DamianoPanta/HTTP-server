@@ -84,6 +84,8 @@ class Session {
         break;
       }
 
+      updateSessionExpiration();
+
       synchronized (gameLock) { // one command at a time
         if (ws != wsInterface || gameOver)
           break;
@@ -257,6 +259,7 @@ class Session {
    *         warning (less than 1 minute)
    */
   public Boolean isExpired() {
+    System.out.println("Session " + sessionName + " expires " + sessionExpirationTime);
     long now = Instant.now().getEpochSecond();
     if (sessionExpirationTime < now)
       return true;

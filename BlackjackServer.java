@@ -31,6 +31,7 @@ public class BlackjackServer {
     try (ServerSocket server = new ServerSocket(PORT);) {
 
       System.out.println("Server started ...");
+      new SessionHandler(); // start the checker
 
       while (server.isBound() && !server.isClosed()) {
         System.out.println("Wait for socket connection");

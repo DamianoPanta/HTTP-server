@@ -15,11 +15,12 @@ public class SessionHandler {
   static private ConcurrentHashMap<Integer, String> sessionsScore = new ConcurrentHashMap<>();
   static private ScheduledExecutorService sessionExpirationChecker = Executors.newSingleThreadScheduledExecutor();
   static private final int maxSession = 1000;
-  public static final int sessionLifeTime = 600; // 10 minutes of inactivity
+  public static final int sessionLifeTime = 60; // 10 minutes of inactivity
   private static int index = 1; // index for general session names
 
   public SessionHandler() {
-    sessionExpirationChecker.scheduleAtFixedRate(checker, 0, 60, TimeUnit.SECONDS);
+    System.out.println("Launch checker");
+    sessionExpirationChecker.scheduleAtFixedRate(checker, 0, 10, TimeUnit.SECONDS);
   }
 
   /**
@@ -65,14 +66,30 @@ public class SessionHandler {
     sessionsScore.put(sessionId, field);
     String list = new ArrayList<>(sessionsScore.values()).toString();
     sessions.forEach((key, session) -> {
-      if (sessions.containsKey(sessionId)) {
-        synchronized (session.lock) {
-          if (session.wsInterface != null) {
-            try {
-              session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
-            } catch (IOException e) {
-              System.err.println("Error sending leaderboard message " + e.getMessage());
-            }
+      synchronized (session.lock) {
+        if (session.wsInterface != null) {
+          try {
+            System.out.println("Broadcast to " + session.getSessionName());
+            session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
+          } catch (IOException e) {
+            System.err.println("Error sending leaderboard message " + e.getMessage());
+          }
+        }
+      }
+    });
+  }
+
+  // overload for removeSession
+  private static void broadcastSessions() {
+    String list = new ArrayList<>(sessionsScore.values()).toString();
+    sessions.forEach((key, session) -> {
+      synchronized (session.lock) {
+        if (session.wsInterface != null) {
+          try {
+            System.out.println("Broadcast to " + session.getSessionName());
+            session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
+          } catch (IOException e) {
+            System.err.println("Error sending leaderboard message " + e.getMessage());
           }
         }
       }
@@ -86,9 +103,11 @@ public class SessionHandler {
    * @param session
    */
   public static void removeSession(int sessionId, Session session) {
+    System.out.println("Close session " + session.getSessionName());
     session.close();
-    sessionsScore.remove(session.getSessionName());
+    sessionsScore.remove(sessionId);
     sessions.remove(sessionId, session); // remove only if the session corresponds
+    broadcastSessions(); // update tables of other sessions
   }
 
   public static void shutdown() {
