@@ -12,14 +12,33 @@ body {
   margin-left: 20px;
 }
 
-.general-page {
+.container {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+}
 
+.game {
+  display: flex;
+  width: 100%;
+}
+
+/* Stack on mobile */
+@media (max-width: 768px) {
+  .game {
+    flex-direction: column;
+  }
+}
+
+.game-side {
+  flex: 1;
   display: flex;
   align-items: center;
   flex-direction: column;
   font-family: Lucida Console, monospace;
-
 }
+
 
 .game-board {
   background-color: #8b0000;
@@ -42,7 +61,7 @@ body {
   box-sizing: border-box;
   min-height: 350px;
   height: auto;
-  display:flex;
+  display: flex;
   flex-direction: column;
   justify-content: space-between;
 
@@ -67,28 +86,29 @@ body {
 }
 
 .cards {
-  display: flex;           
-  flex-wrap: nowrap;       
-  justify-content: center; 
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;               
+  gap: 10px;
   width: 100%;
-  min-height: 85px;       
+  min-height: 85px;
 }
+
 .cards img {
-  max-width: 100px;        
-  min-width: 0;            
-  height: auto;            
-  flex-shrink: 1;          
+  max-width: 100px;
+  min-width: 0;
+  height: auto;
+  flex-shrink: 1;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 .bankroll {
-  margin-top: 20px;
+  margin: 20px 0px;
   font-family: Lucida Console, monospace;
   font-size: 18px;
-  color: white;
-  text-shadow: 1px 1px 2px black;
+  color: black;
+  /* text-shadow: 1px 1px 2px black; */
 }
 
 .buttons form {
@@ -116,7 +136,7 @@ body {
 }
 
 .dealer-scoreboard h2,
-.player-scoreboard h2{
+.player-scoreboard h2 {
   margin: 0 0 6px 0;
   font-size: 16px;
   display: flex;
@@ -126,19 +146,19 @@ body {
 
 }
 
-.dealer-scoreboard ,
+.dealer-scoreboard,
 .player-scoreboard {
 
   font-variant-numeric: tabular-nums;
 }
 
-.message-container{
-  display:flex;
+.message-container {
+  display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-#game-message{
+#game-message {
   font-family: Georgia, serif;
   font-size: 24px;
 }
@@ -196,4 +216,16 @@ input[value="Update"] {
   font-weight: bold;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+table {
+  border-collapse: collapse;
+  width: 50%;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  border: 1px solid black;
+  text-align: left;
 }

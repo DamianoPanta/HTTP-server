@@ -30,7 +30,7 @@ Exchange the player's actions and the server's responses
 See Websocket.java
 
 - [x] New command compare to project 1, STATUS
-- [ ] Blackjack game
+- [x] Blackjack game
 
 # Browser
 Acts as the client
@@ -97,3 +97,4 @@ Claude Sonnet 5.5 suggests me the use of BufferedInputStream and ByteArrayOutput
 to resolve my problem with POST requests. The implementation was made by myself.
 Generative AI was used to check how to implements the session name update because I was not sure about my understanding of the statement.
 It gives me the hint of a placeholder but the rest was my made by myself. I was already aware of XSS attacks but I ask him all the characters I needed to escape for the `escapeHTML` function.
+Generative IA was used for regex expressions to extract the informations we wanted to display on the web page.

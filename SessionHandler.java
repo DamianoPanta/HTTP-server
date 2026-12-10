@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -11,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 public class SessionHandler {
   static private Random random = new Random();
   static private ConcurrentHashMap<Integer, Session> sessions = new ConcurrentHashMap<>();
-  static private ConcurrentHashMap<String, Integer> sessionsScore = new ConcurrentHashMap<>();
+  static private ConcurrentHashMap<Integer, String> sessionsScore = new ConcurrentHashMap<>();
   static private ScheduledExecutorService sessionExpirationChecker = Executors.newSingleThreadScheduledExecutor();
   static private final int maxSession = 1000;
   public static final int sessionLifeTime = 600; // 10 minutes of inactivity
@@ -60,15 +61,15 @@ public class SessionHandler {
   }
 
   public static void broadcastSessions(int sessionId, String sessionName, int sessionScore) {
-    sessionsScore.put(sessionName, sessionScore);
-    System.out.println(sessionsScore.entrySet().toString());
+    String field = sessionName + "=" + sessionScore;
+    sessionsScore.put(sessionId, field);
+    String list = new ArrayList<>(sessionsScore.values()).toString();
     sessions.forEach((key, session) -> {
       if (sessions.containsKey(sessionId)) {
         synchronized (session.lock) {
-          System.out.println("STUCK ???");
           if (session.wsInterface != null) {
             try {
-              session.wsInterface.send("LEADERBOARD " + sessionsScore.entrySet().toString() + "\r\n\r\n");
+              session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
             } catch (IOException e) {
               System.err.println("Error sending leaderboard message " + e.getMessage());
             }

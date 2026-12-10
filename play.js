@@ -25,6 +25,26 @@ socket.onmessage = async (response) => {
   console.log(firstWord)
   if (firstWord === "LEADERBOARD") {
     console.log(cleanResponse)
+    const matches = cleanResponse[0].match(/(?<=\[)(.*?)(?=\])/)[0]
+      .split(", ")
+      .map(s => s.trim());
+
+    let players = []
+    for (const item of matches) {
+      player = item.split('=')[0]
+      score = Number(item.split('=')[1])
+      players.push({ name: player, score: score })
+    }
+
+    players.sort((a, b) => b.score - a.score)
+    console.log(players)
+    const tbody = document.querySelector("table tbody");
+    tbody.innerHTML = '';
+    for (const p of players) {
+      const row = document.createElement("tr");
+      row.innerHTML = `<td>${p.name}</td><td>${p.score}</td>`;
+      tbody.appendChild(row);
+    }
   }
 
   for (const line of cleanResponse) {

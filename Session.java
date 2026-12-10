@@ -261,7 +261,8 @@ class Session {
     if (sessionExpirationTime < now)
       return true;
     else if (sessionExpirationTime < now + 60) { // 1 minutes from session expiration
-      sessionExpirationTime = now + 60; // align to be consistent
+      if (sessionExpirationWarning == false)
+        sessionExpirationTime = now + 60; // align to be consistent
       sessionExpirationWarning = true;
       // TODO update web page with warning
     }
