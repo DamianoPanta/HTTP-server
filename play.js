@@ -21,6 +21,12 @@ socket.onmessage = async (response) => {
 
   if (cleanResponse === "NO ACTIVE ROUND") inRound = false
 
+  const firstWord = cleanResponse[0].split(' ', 2)[0]
+  console.log(firstWord)
+  if (firstWord === "LEADERBOARD") {
+    console.log(cleanResponse)
+  }
+
   for (const line of cleanResponse) {
     const words = line.split(' ').filter(Boolean)
     console.log(words)
@@ -31,7 +37,7 @@ socket.onmessage = async (response) => {
         slider.setAttribute("max", bankroll)
         output.textContent = slider.value;
         break;
-        
+
 
       case "PLAYER":
         createCardGrid("player-cards", words.slice(1, -1))
@@ -39,7 +45,7 @@ socket.onmessage = async (response) => {
         document.getElementById("player-score").innerHTML = Number(words.at(-1))
         inRound = true
         break;
-        
+
 
       case "DEALER":
         if (line.includes("??")) {
@@ -53,7 +59,7 @@ socket.onmessage = async (response) => {
         break;
 
       case "BLACKJACK":
-        document.getElementById("game-message").textContent="BLACKJACK !"
+        document.getElementById("game-message").textContent = "BLACKJACK !"
 
         await sleep(5000);
 
@@ -63,7 +69,7 @@ socket.onmessage = async (response) => {
         break;
 
       case "WIN":
-        document.getElementById("game-message").textContent="YOU WIN!";
+        document.getElementById("game-message").textContent = "YOU WIN!";
 
         await sleep(5000);
 
@@ -73,7 +79,7 @@ socket.onmessage = async (response) => {
         break;
 
       case "LOSE":
-        document.getElementById("game-message").textContent="YOU LOSE!";
+        document.getElementById("game-message").textContent = "YOU LOSE!";
 
         await sleep(5000);
 
@@ -83,7 +89,7 @@ socket.onmessage = async (response) => {
         break;
 
       case "PUSH":
-        document.getElementById("game-message").textContent="IT'S A TIE!";
+        document.getElementById("game-message").textContent = "IT'S A TIE!";
 
         await sleep(5000);
 
@@ -100,13 +106,13 @@ socket.onmessage = async (response) => {
   if (gameOver) {
     document.getElementById("player-score").innerHTML = "";
     document.getElementById("dealer-score").innerHTML = "";
-    document.getElementById("game-message").textContent="GAME OVER"
+    document.getElementById("game-message").textContent = "GAME OVER"
   } else if (!inRound) {
     document.getElementById("player-score").innerHTML = "";
     document.getElementById("dealer-score").innerHTML = "";
-    document.getElementById("game-message").textContent="Place a bet to start the round !"
+    document.getElementById("game-message").textContent = "Place a bet to start the round !"
   }
-  else document.getElementById("game-message").textContent=""
+  else document.getElementById("game-message").textContent = ""
 }
 
 function createCardGrid(containerId, cardUrls) {

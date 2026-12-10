@@ -1,6 +1,5 @@
 import java.io.IOException;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -8,33 +7,35 @@ import java.util.Random;
 
 class Session {
   private int sessionId; // cookie
-  private String name;
+  private String sessionName;
   private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
   private Boolean sessionExpirationWarning; // TODO two step session closing to warn the user and then close resources
   private Socket webSocket;
-  private volatile WebSocket wsInterface = null;
-  private final Object lock = new Object(); // use a private final stable lock
+  volatile WebSocket wsInterface = null;
+  final Object lock = new Object(); // protects the connection and writing to socket
+  private final Object gameLock = new Object(); // protects bankroll, round, inRound
 
   private final int INITIAL_BANKROLL = 100;
   private final int MAX_BANKROLL = Integer.MAX_VALUE;
   private DeckManager deckManager;
   private int playerBankroll = INITIAL_BANKROLL;
+  private int stableBankroll = INITIAL_BANKROLL; // bankroll sent for leaderboard, change only at the end of round
   private boolean inRound = false;
-  private boolean gameOver = false;
+  private volatile boolean gameOver = false;
   Round round;
 
   public Session(int sessionId, int index) {
     this.sessionId = sessionId;
     sessionExpirationWarning = false;
     sessionExpirationTime = Instant.now().getEpochSecond() + SessionHandler.sessionLifeTime;
-    name = "player " + index;
+    sessionName = "player " + index;
     wsInterface = null;
 
     deckManager = new DeckManager(createDeck());
   }
 
   public String getSessionName() {
-    return name;
+    return sessionName;
   }
 
   public void updateSessionExpiration() {
@@ -43,125 +44,140 @@ class Session {
   }
 
   public void updateSessionName(String name) {
-    this.name = name;
+    this.sessionName = name;
   }
 
   public void updateWebSocket(Socket socket) {
+    WebSocket ws = new WebSocket(socket);
+    Socket oldSocket;
     synchronized (lock) {
+      oldSocket = webSocket;
       webSocket = socket;
-      boolean firstTime = (wsInterface == null);
+      wsInterface = ws;
+    }
+    closeQuietly(oldSocket); // close old socket
+    new Thread(() -> game(socket, ws)).start();
+  }
 
-      wsInterface = new WebSocket(socket);
-      if (firstTime) {
-        new Thread(this::game).start();
-      }
+  private void closeQuietly(Socket socket) {
+    if (socket == null)
+      return;
+    try {
+      socket.close();
+    } catch (IOException e) {
+      System.err.println("Erro closing socket " + e.getMessage());
     }
   }
 
-  private void game() {
-    int bet;
-    String request;
+  public void close() {
+    closeQuietly(webSocket);
+  }
+
+  private void game(Socket socket, WebSocket ws) {
 
     gameLoop: while (!gameOver) {
+      String request;
       try {
-        synchronized (lock) {
-          request = wsInterface.receive();
-        }
-      // } catch (SocketTimeoutException e) {
-      //   System.err.println("Client takes too long to respond");
-      //   break;
+        request = ws.receive();
       } catch (IOException e) {
         System.err.println("Error reading from websocket");
         break;
       }
 
-      System.out.println(request);
-      request = request.replaceAll("[\\r\\n]", "");
-      String[] words = request.split(" ");
-      StringBuilder response = new StringBuilder();
-
-      switch (words[0]) {
-        case "STATUS":
-          if (!inRound)
-            response.append("NO ACTIVE ROUND\r\n\r\n");
-          else {
-            addHandResponse(round, response);
-          }
+      synchronized (gameLock) { // one command at a time
+        if (ws != wsInterface || gameOver)
           break;
 
-        case "BET":
-          if (words.length != 2 || !words[1].matches("[1-9][0-9]*"))
-            response.append("INVALID BET\r\n\r\n");
+        int bet;
+        request = request.replaceAll("[\\r\\n]", "");
+        String[] words = request.split(" ");
+        StringBuilder response = new StringBuilder();
 
-          else {
-            try {
-              bet = Integer.parseInt(words[1]);
-            } catch (NumberFormatException e) {
-              response.append("INVALID BET\r\n\r\n");
-              continue gameLoop;
-            }
-
-            if (bet > playerBankroll)
-              response.append("INSUFFICIENT FUNDS\r\n\r\n");
-            else if (inRound)
-              response.append("ROUND IN PROGRESS");
+        switch (words[0]) {
+          case "STATUS":
+            SessionHandler.broadcastSessions(sessionId, sessionName, stableBankroll); // update leaderboard
+            if (!inRound)
+              response.append("NO ACTIVE ROUND\r\n\r\n");
             else {
-              playerBankroll -= bet;
-              round = new Round(deckManager, bet);
-              inRound = true;
-              handleRoundOutcome(round, round.start(), response);
+              addHandResponse(round, response);
             }
+            break;
+
+          case "BET":
+            if (words.length != 2 || !words[1].matches("[1-9][0-9]*"))
+              response.append("INVALID BET\r\n\r\n");
+
+            else {
+              try {
+                bet = Integer.parseInt(words[1]);
+              } catch (NumberFormatException e) {
+                response.append("INVALID BET\r\n\r\n");
+                continue gameLoop;
+              }
+
+              if (bet > playerBankroll)
+                response.append("INSUFFICIENT FUNDS\r\n\r\n");
+              else if (inRound)
+                response.append("ROUND IN PROGRESS");
+              else {
+                playerBankroll -= bet;
+                round = new Round(deckManager, bet);
+                inRound = true;
+                handleRoundOutcome(round, round.start(), response);
+              }
+            }
+            break;
+
+          case "HIT":
+            if (!inRound)
+              response.append("NO ACTIVE ROUND\r\n\r\n");
+            else
+              handleRoundOutcome(round, round.hit(), response);
+
+            break;
+
+          case "STAND":
+            if (!inRound)
+              response.append("NO ACTIVE ROUND\r\n\r\n");
+            else
+              handleRoundOutcome(round, round.stand(), response);
+
+            break;
+
+          // case "BANK":
+          // addBankResponse(response);
+          // break;
+
+          case "QUIT":
+            gameOver = true;
+            break;
+
+          default:
+            response.append("WRONG\r\n\r\n");
+            break;
+        }
+
+        addBankResponse(response); // CHECK always add the bankroll ?
+
+        synchronized (lock) { // one writer at a time
+          try {
+            System.out.println(response.toString());
+            wsInterface.send(response.toString());
+          } catch (IOException e) {
+            System.err.println("Erro sending response to client");
           }
-          break;
-
-        case "HIT":
-          if (!inRound)
-            response.append("NO ACTIVE ROUND\r\n\r\n");
-          else
-            handleRoundOutcome(round, round.hit(), response);
-
-          break;
-
-        case "STAND":
-          if (!inRound)
-            response.append("NO ACTIVE ROUND\r\n\r\n");
-          else
-            handleRoundOutcome(round, round.stand(), response);
-
-          break;
-
-        // case "BANK":
-        //   addBankResponse(response);
-        //   break;
-
-        case "QUIT":
-          gameOver = true;
-          break;
-
-        default:
-          response.append("WRONG\r\n\r\n");
-          break;
-      }
-
-      addBankResponse(response); // CHECK always add the bankroll ?
-
-      synchronized (lock) {
-        try {
-          wsInterface.send(response.toString());
-        } catch (IOException e) {
-          System.err.println("Erro sending response to client");
         }
       }
     }
 
-    wsInterface = null;
-    try {
-      webSocket.close();
-    } catch (IOException e) {
-      System.err.println("Error closing webSocket at game over");
+    closeQuietly(socket); // close the socket
+    synchronized (lock) {
+      if (ws == wsInterface) // only if still the same
+        wsInterface = null;
     }
-    System.out.println("Session " + sessionId + " exit the game");
-    SessionHandler.removeSession(this.sessionId, this);
+
+    if (gameOver)
+      SessionHandler.removeSession(sessionId, this);
     // Remove session or add a restart feature ?
   }
 
@@ -186,6 +202,8 @@ class Session {
         } else
           addRoundstatusResponse(round, outcome, gain, response);
       }
+      stableBankroll = playerBankroll;
+      SessionHandler.broadcastSessions(sessionId, sessionName, stableBankroll); // update leaderboard
     }
   }
 
@@ -248,14 +266,6 @@ class Session {
       // TODO update web page with warning
     }
     return false;
-  }
-
-  public void close() {
-    try {
-      webSocket.close();
-    } catch (IOException e) {
-      System.err.println("Erro closing socket of the session " + sessionId);
-    }
   }
 
   /**

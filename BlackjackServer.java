@@ -37,7 +37,6 @@ public class BlackjackServer {
         Socket socket = server.accept();
         System.out.println("New socket connection");
         try {
-          // socket.setSoTimeout(300000); // 5 minutes timeout CHECK if necessary since each session has a lifetime
           threadPool.execute(new Worker(socket));
           System.out.println("thread launched");
         } catch (Exception e) {
