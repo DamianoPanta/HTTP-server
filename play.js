@@ -71,7 +71,6 @@ async function handleMessage(response) {
 
       case "PLAYER":
         createCardGrid("player-cards", words.slice(1, -1))
-        console.log(words[-1])
         document.getElementById("player-score").innerHTML = Number(words.at(-1))
         inRound = true
         break;
@@ -88,45 +87,10 @@ async function handleMessage(response) {
         inRound = true
         break;
 
-      case "BLACKJACK":
-        document.getElementById("game-message").textContent = "BLACKJACK !"
-
-        await sleep(5000);
-
-        document.getElementById("player-cards").innerHTML = "";
-        document.getElementById("dealer-cards").innerHTML = "";
-        inRound = false
-        break;
-
-      case "WIN":
-        document.getElementById("game-message").textContent = "YOU WIN!";
-
-        await sleep(5000);
-
-        document.getElementById("player-cards").innerHTML = "";
-        document.getElementById("dealer-cards").innerHTML = "";
-        inRound = false
-        break;
-
-      case "LOSE":
-        document.getElementById("game-message").textContent = "YOU LOSE!";
-
-        await sleep(5000);
-
-        document.getElementById("player-cards").innerHTML = "";
-        document.getElementById("dealer-cards").innerHTML = "";
-        inRound = false
-        break;
-
-      case "PUSH":
-        document.getElementById("game-message").textContent = "IT'S A TIE!";
-
-        await sleep(5000);
-
-        document.getElementById("player-cards").innerHTML = "";
-        document.getElementById("dealer-cards").innerHTML = "";
-        inRound = false
-        break;
+      case "BLACKJACK": await showOutcome("BLACKJACK !"); break;
+      case "WIN": await showOutcome("YOU WIN!"); break;
+      case "LOSE": await showOutcome("YOU LOSE!"); break;
+      case "PUSH": await showOutcome("IT'S A TIE!"); break;
 
       case "GAME": // for "GAME OVER", follow a WIN, LOSE, PUSH, BLACKJACK so game already clean up
         gameOver = true;
@@ -167,6 +131,22 @@ function sendMessage(message) {
   } else {
     alert("WebSocket is not connected, reload the page to start a new game")
   }
+}
+
+function setButtonsEnabled(enabled) {
+  document.getElementById("BETButton").disabled = !enabled;
+  document.getElementById("HITButton").disabled = !enabled;
+  document.getElementById("STANDButton").disabled = !enabled;
+}
+
+async function showOutcome(message) {
+  document.getElementById("game-message").textContent = message;
+  setButtonsEnabled(false);
+  await sleep(5000);
+  document.getElementById("player-cards").innerHTML = "";
+  document.getElementById("dealer-cards").innerHTML = "";
+  setButtonsEnabled(true);
+  inRound = false;
 }
 
 document.getElementById("BETButton").addEventListener("click", () => { sendMessage("BET " + slider.value); document.getElementById("expiration").innerHTML = '' });
