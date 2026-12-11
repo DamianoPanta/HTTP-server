@@ -7,10 +7,10 @@ import java.util.Random;
 
 class Session {
   private int sessionId; // cookie
-  private String sessionName;
-  private long sessionExpirationTime; // session live-time of 10 minutes of inactivity
-  private Boolean sessionExpirationWarning; // TODO two step session closing to warn the user and then close resources
-  private Socket webSocket;
+  private volatile String sessionName;
+  private volatile long sessionExpirationTime; // session live-time of 10 minutes of inactivity
+  private Boolean sessionExpirationWarning;
+  private volatile Socket webSocket;
   volatile WebSocket wsInterface = null;
   final Object lock = new Object(); // protects the connection and writing to socket
   private final Object gameLock = new Object(); // protects bankroll, round, inRound
@@ -147,10 +147,6 @@ class Session {
 
             break;
 
-          // case "BANK":
-          // addBankResponse(response);
-          // break;
-
           case "QUIT":
             gameOver = true;
             break;
@@ -160,7 +156,7 @@ class Session {
             break;
         }
 
-        addBankResponse(response); // CHECK always add the bankroll ?
+        addBankResponse(response);
 
       }
 
@@ -175,8 +171,10 @@ class Session {
       }
     }
 
-    if (ws == wsInterface) {// only if still the same, wsInterface may have been replaced by a new connection
-      wsInterface = null;
+    synchronised (lock) {
+      if (ws == wsInterface) {// only if still the same, wsInterface may have been replaced by a new connection
+        wsInterface = null;
+      }
     }
 
     if (gameOver) // only remove session if game over, the game loop can be break if a new connection launched a new thread loop
