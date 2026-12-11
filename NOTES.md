@@ -96,5 +96,6 @@ Tried to make the most general http parser in HttpHandler and let the Worker cla
 Claude Sonnet 5.5 suggests me the use of BufferedInputStream and ByteArrayOutputStream instead of a BufferedReader for the nextRequest method in HttpHanlder
 to resolve my problem with POST requests. The implementation was made by myself.
 Generative AI was used to check how to implements the session name update because I was not sure about my understanding of the statement.
-It gives me the hint of a placeholder but the rest was my made by myself. I was already aware of XSS attacks but I ask him all the characters I needed to escape for the `escapeHTML` function.
+It gives me the hint of a placeholder but the rest was made by myself. I was already aware of XSS attacks but I asked all the characters I needed to escape for the `escapeHTML` function.
 Generative IA was used for regex expressions to extract the informations we wanted to display on the web page.
+Use of Google Translate (with Gemini) to write the report.

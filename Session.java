@@ -84,10 +84,11 @@ class Session {
         break;
       }
 
-      updateSessionExpiration();
+      updateSessionExpiration(); // update expiration when activity
       StringBuilder response = new StringBuilder();
 
-      synchronized (gameLock) { // one command at a time
+      synchronized (gameLock) { // one command at a time, 2 game thread could be running at the same time before the condition below breaks the oldest one, that could alter the game state !
+        // if ws doesn't correspond anymore, the player has closed the game tab and potentially opened a new one so a new game thread is currently handling the session
         if (ws != wsInterface || gameOver)
           break;
 
@@ -164,23 +165,22 @@ class Session {
       }
 
       synchronized (lock) { // one writer at a time
+        if (ws != wsInterface) break; // same comment as game loop
         try {
           System.out.println(response.toString());
-          wsInterface.send(response.toString());
+          ws.send(response.toString());
         } catch (IOException e) {
           System.err.println("Erro sending response to client");
         }
       }
     }
 
-    if (ws == wsInterface) {// only if still the same
+    if (ws == wsInterface) {// only if still the same, wsInterface may have been replaced by a new connection
       wsInterface = null;
     }
 
-    if (gameOver)
+    if (gameOver) // only remove session if game over, the game loop can be break if a new connection launched a new thread loop
       SessionHandler.removeSession(sessionId, this);
-
-    // Remove session or add a restart feature ?
   }
 
   private void handleRoundOutcome(Round round, RoundOutcome outcome, StringBuilder response) {
