@@ -171,7 +171,7 @@ class Session {
       }
     }
 
-    synchronised (lock) {
+    synchronized (lock) {
       if (ws == wsInterface) {// only if still the same, wsInterface may have been replaced by a new connection
         wsInterface = null;
       }
