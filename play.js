@@ -9,13 +9,21 @@ socket.onclose = () => {
   console.log("WebSocket connection closed")
 }
 
+let messageQueue = Promise.resolve(); // process one message at a time
+
+socket.onmessage = (event) => {
+  messageQueue = messageQueue
+    .then(() => handleMessage(event))
+    .catch((err) => console.error("Error processing message:", err));
+};
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 let inRound = false
 let gameOver = false
-socket.onmessage = async (response) => {
+async function handleMessage(response) {
   response = response.data
   const cleanResponse = response.split(/\r?\n|\r/).filter(Boolean)
 
