@@ -54,8 +54,8 @@ class Worker implements Runnable {
             if (session == null) {
               sessionId = SessionHandler.createSession();
               if (sessionId == -1) {
-                httpHandler.sendWebPage(outStream, "./overload.html",
-                    "503 Service Unavailable", "text/html", -1);
+                httpHandler.sendError(outStream, 503, "Service Unavailable",
+                    "Too many games are currently in progress; please try again in a few minutes.");
                 break;
               }
               session = SessionHandler.getSession(sessionId);
