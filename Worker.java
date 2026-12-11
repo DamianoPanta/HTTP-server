@@ -104,8 +104,7 @@ class Worker implements Runnable {
             if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png"))
               httpHandler.sendCard(outStream, "." + httpHandler.getPath());
             else
-              httpHandler.sendWebPage(outStream, "./notFound.html",
-                  "404 Not Found", "text/html", sessionId);
+              httpHandler.sendError(outStream, 404, "Not Found", "The request file could not be found on the server");
         }
       } else if (httpHandler.getMethod().equals("POST")) {
         if (!httpHandler.getPath().equals("/play.html")) {
