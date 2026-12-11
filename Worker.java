@@ -29,7 +29,6 @@ class Worker implements Runnable {
 
   @Override
   public void run() {
-    System.out.println("Worker started for " + socket.getRemoteSocketAddress());
 
     boolean keepSocketOpen = false; // true after a successful web socket upgrade
     try {
@@ -129,7 +128,6 @@ class Worker implements Runnable {
           System.err.println("Error closing a worker socket: " + e.getMessage());
         }
       }
-      System.out.println("\nWorker finished");
     }
   }
 

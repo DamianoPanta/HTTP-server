@@ -20,7 +20,6 @@ public class SessionHandler {
   private static final Object indexLock = new Object();
 
   public SessionHandler() {
-    System.out.println("Launch checker");
     sessionExpirationChecker.scheduleAtFixedRate(checker, 0, 10, TimeUnit.SECONDS);
   }
 
@@ -73,7 +72,6 @@ public class SessionHandler {
       synchronized (session.lock) {
         if (session.wsInterface != null) {
           try {
-            System.out.println("Broadcast to " + session.getSessionName());
             session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
           } catch (IOException e) {
             System.err.println("Error sending leaderboard message " + e.getMessage());
@@ -90,7 +88,6 @@ public class SessionHandler {
       synchronized (session.lock) {
         if (session.wsInterface != null) {
           try {
-            System.out.println("Broadcast to " + session.getSessionName());
             session.wsInterface.send("LEADERBOARD " + list + "\r\n\r\n");
           } catch (IOException e) {
             System.err.println("Error sending leaderboard message " + e.getMessage());
@@ -107,7 +104,6 @@ public class SessionHandler {
    * @param session
    */
   public static void removeSession(int sessionId, Session session) {
-    System.out.println("Close session " + session.getSessionName());
     session.close();
     sessionsScore.remove(sessionId);
     sessions.remove(sessionId, session); // remove only if the session corresponds

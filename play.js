@@ -28,7 +28,6 @@ async function handleMessage(response) {
   const cleanResponse = response.split(/\r?\n|\r/).filter(Boolean)
 
   if (cleanResponse[0] === "EXPIRATION") {
-    console.log("expiration")
     document.getElementById("expiration").textContent = "Session will expire in less than one minute, please press a button to keep your session awake"
   }
   if (cleanResponse[0] === "NO ACTIVE ROUND") inRound = false
@@ -47,7 +46,6 @@ async function handleMessage(response) {
     }
 
     players.sort((a, b) => b.score - a.score)
-    console.log(players)
     const tbody = document.querySelector("table tbody");
     tbody.innerHTML = '';
     for (const p of players) {
@@ -59,7 +57,6 @@ async function handleMessage(response) {
 
   for (const line of cleanResponse) {
     const words = line.split(' ').filter(Boolean)
-    console.log(words)
     switch (words[0]) {
       case "BANKROLL":
         bankroll = Number(words[1])
@@ -125,7 +122,6 @@ function createCardGrid(containerId, cardUrls) {
 }
 
 function sendMessage(message) {
-  console.log("Message sending " + message)
   if (socket.readyState == WebSocket.OPEN) {
     socket.send(message + "\r\n\r\n")
   } else {

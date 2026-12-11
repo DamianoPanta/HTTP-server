@@ -142,7 +142,6 @@ class HttpHandler {
           return RequestResult.IO_ERROR;
         httpPayload = new String(raw, 0, total, StandardCharsets.UTF_8);
         httpPayload = URLDecoder.decode(httpPayload, StandardCharsets.UTF_8);
-        System.out.println(httpPayload);
       }
 
       return RequestResult.OK;

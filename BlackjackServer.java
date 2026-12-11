@@ -34,12 +34,9 @@ public class BlackjackServer {
       new SessionHandler(); // start the checker
 
       while (server.isBound() && !server.isClosed()) {
-        System.out.println("Wait for socket connection");
         Socket socket = server.accept();
-        System.out.println("New socket connection");
         try {
           threadPool.execute(new Worker(socket));
-          System.out.println("thread launched");
         } catch (Exception e) {
           System.err.println("Error when creating worker" + e.getMessage());
           socket.close();
