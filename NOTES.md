@@ -49,8 +49,8 @@ Web page needs to contain
 # Server
 - [x] Setup a time out to avoid a zombie client that keeps resources.
 - [x] Use of a thread pool
-- [ ] Handle all the status code in the statement
-- [ ] Always check the validity of the client's request
+- [x] Handle all the status code in the statement
+- [x] Always check the validity of the client's request
 - [ ] Check concurrency, race conditions, data races
 
 
@@ -98,4 +98,5 @@ to resolve my problem with POST requests. The implementation was made by myself.
 Generative AI was used to check how to implements the session name update because I was not sure about my understanding of the statement.
 It gives me the hint of a placeholder but the rest was made by myself. I was already aware of XSS attacks but I asked all the characters I needed to escape for the `escapeHTML` function.
 Generative IA was used for regex expressions to extract the informations we wanted to display on the web page.
+At the end, I was not satisfied with my HTTP parsing and how Worker use it, the structure was not clean so I refactor it with the help of Claude Sonnet 5.5, some snippets of code are copied (sendError function, readLine function, and the idea of the requestResult enum to be precise).
 Use of Google Translate (with Gemini) to write the report.

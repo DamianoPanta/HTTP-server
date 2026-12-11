@@ -1,7 +1,5 @@
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -9,16 +7,31 @@ import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
 import java.util.Base64;
 
 /**
  * HttpHandler
  */
 class HttpHandler {
+
+  /** Results of HTTP parsing, used by Worker to choose the correction action */
+  public enum RequestResult {
+    OK, // 200
+    BAD_REQUEST, // 400
+    HTTP_VERSION_NOT_SUPPORTED, // 505
+    METHOD_NOT_ALLOWED, // 405
+    LENGTH_REQUIRED, // 411
+    NOT_IMPLEMENTED, // 501
+    IO_ERROR // socket closed / timeout : send nothing
+  }
+
+  private static final int MAX_HEADER_LINE_LENGTH = 8192;
+  private static final int MAX_CONTENT_LENGTH = 1024;
+
   private String httpMethod = "";
   private String httpPath = "";
   private int httpContentLength = 0;
@@ -48,93 +61,167 @@ class HttpHandler {
   }
 
   /**
-   * Fill HTTP header and content properly
-   * 
-   * @return true if read was successful and conform to our game
+   * Read HTTP request.
    */
-  public Boolean nextRequest(InputStream inStream) {
-    String request = "";
-
-    // bufStream not in try-with-resource, it would close the socket connection
+  public RequestResult nextRequest(InputStream inStream) {
     BufferedInputStream bufStream = new BufferedInputStream(inStream);
 
-    try (ByteArrayOutputStream byteArray = new ByteArrayOutputStream()) {
-      int byteData;
-      Boolean stillHeader = true;
-      while (stillHeader && ((byteData = bufStream.read()) != -1)) {
-        if (byteData == '\r') {
-          bufStream.mark(3);
-          byte[] test = bufStream.readNBytes(3);
-          if (test.length != 3) {
-            System.err.println("Error checking line return in http header");
-            return false;
-          }
+    try {
+      // Request line
+      String requestLine = readLine(bufStream);
+      if (requestLine == null)
+        return RequestResult.IO_ERROR; // should not happen
 
-          byte[] endHeaders = { '\n', '\r', '\n' };
-          if (Arrays.equals(test, endHeaders)) {
-            request = byteArray.toString(StandardCharsets.UTF_8);
-            stillHeader = false; // end of headers
-          } else { // end of line
-            request = byteArray.toString(StandardCharsets.UTF_8);
-            byteArray.reset(); // reset the byte array
-            bufStream.reset(); // reset to first '\r'
-            bufStream.read(); // skip the '\n'
-          }
-        } else {
-          byteArray.write(byteData);
-          continue; // Fill in the byteArray until end of line
-        }
+      String[] parts = requestLine.trim().split("\\s+"); // split the request line on any whitespace and groups
+                                                         // consecutive ones so no empty tokens
+      if (parts.length != 3) // should be method path http_version
+        return RequestResult.BAD_REQUEST;
 
-        String[] words = request.split(" ");
+      httpMethod = parts[0];
+      httpPath = parts[1];
+      String version = parts[2];
 
-        if (words[0].equals("GET")) { // handle GET request
-          httpMethod = words[0];
-          httpPath = words[1];
-        } else if (words[0].equals("POST")) { // handle POST request
-          httpMethod = words[0];
-        } else if (words[0].regionMatches(true, 0, "Cookie:", 0, 7)) {
-          int parsed = parseSessionCookie(request.substring(request.indexOf(':') + 1));
-          if (parsed != -1)
-            httpCookie = parsed;
-        } else if (words[0].regionMatches(true, 0, "Content-Length:", 0, 15)) {
-          try {
-            httpContentLength = Integer.parseInt(words[1]);
-          } catch (NumberFormatException e) {
-            System.err.println("Invalid content length" + e.getMessage());
-          }
-        } else if (words[0].regionMatches(true, 0, "Sec-WebSocket-Key:", 0, 18)) {
-          httpWsKey = words[1];
-        }
-        System.out.println(request);
+      // not supported version
+      if (!version.equals("HTTP/1.1"))
+        return RequestResult.HTTP_VERSION_NOT_SUPPORTED;
+
+      // not supported method
+      if (!httpMethod.equals("GET") && !httpMethod.equals("POST")) {
+        if (isKnownButUnsupportedMethod(httpMethod))
+          return RequestResult.METHOD_NOT_ALLOWED;
+        return RequestResult.NOT_IMPLEMENTED;
       }
 
-      if (httpContentLength != 0) {
+      // parse headers
+      boolean hasContentLength = false;
+      String line;
+      while ((line = readLine(bufStream)) != null) {
+        if (line.isEmpty())
+          break; // blank line = end of headers
+
+        int colon = line.indexOf(':'); // cookie syntax is Cookie: value
+        if (colon < 0)
+          return RequestResult.BAD_REQUEST;
+
+        String name = line.substring(0, colon).trim(); // before :
+        String value = line.substring(colon + 1).trim(); // after :
+
+        if (name.equalsIgnoreCase("Cookie")) { // HTTP standard allow any case
+          int parsed = parseSessionCookie(value);
+          if (parsed != -1)
+            httpCookie = parsed;
+        } else if (name.equalsIgnoreCase("Content-Length")) {
+          try {
+            httpContentLength = Integer.parseInt(value);
+            if (httpContentLength < 0 || httpContentLength > MAX_CONTENT_LENGTH)
+              return RequestResult.BAD_REQUEST;
+            hasContentLength = true;
+          } catch (NumberFormatException e) {
+            return RequestResult.BAD_REQUEST;
+          }
+        } else if (name.equalsIgnoreCase("Sec-WebSocket-Key")) {
+          httpWsKey = value;
+        }
+      }
+      if (line == null)
+        return RequestResult.IO_ERROR;
+
+      // POST whitout Content-Length → 411
+      if (httpMethod.equals("POST") && !hasContentLength)
+        return RequestResult.LENGTH_REQUIRED;
+
+      // payload only for POST
+      if (httpMethod.equals("POST") && httpContentLength > 0) {
         byte[] raw = new byte[httpContentLength];
-        int total = 0;
-        int read;
+        int total = 0, read;
         while (total < httpContentLength
             && (read = bufStream.read(raw, total, httpContentLength - total)) != -1) {
           total += read;
         }
-        if (total != httpContentLength) {
-          System.err
-              .println("Error reading http payload, Content-Length = " + httpContentLength + ", total read = " + total);
-          return false;
-        }
+        if (total != httpContentLength)
+          return RequestResult.IO_ERROR;
         httpPayload = new String(raw, 0, total, StandardCharsets.UTF_8);
         httpPayload = URLDecoder.decode(httpPayload, StandardCharsets.UTF_8);
         System.out.println(httpPayload);
       }
 
-      return true;
-    } catch (
+      return RequestResult.OK;
 
-    SocketTimeoutException e) {
-      System.err.println("Client inactive for too long, deconnexion");
-      return false;
+    } catch (SocketTimeoutException e) {
+      System.err.println("Client inactive for too long, disconnection");
+      return RequestResult.IO_ERROR;
     } catch (IOException e) {
-      System.err.println("Error reading InputStream" + e.getMessage());
-      return false;
+      System.err.println("Error reading InputStream: " + e.getMessage());
+      return RequestResult.IO_ERROR;
+    }
+  }
+
+  /**
+   * Read a header line until new line character
+   */
+  private String readLine(BufferedInputStream in) throws IOException {
+    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+    int b;
+    while ((b = in.read()) != -1) {
+      if (b == '\r') {
+        in.mark(1);
+        int next = in.read();
+        if (next == '\n' || next == -1)
+          return buf.toString(StandardCharsets.UTF_8);
+        in.reset();
+        buf.write('\r');
+      } else if (b == '\n') {
+        return buf.toString(StandardCharsets.UTF_8);
+      } else {
+        buf.write(b);
+      }
+      if (buf.size() > MAX_HEADER_LINE_LENGTH)
+        throw new IOException("HTTP header line too long");
+    }
+    return buf.size() == 0 ? null : buf.toString(StandardCharsets.UTF_8);
+  }
+
+  private static boolean isKnownButUnsupportedMethod(String method) {
+    switch (method) {
+      case "HEAD":
+      case "PUT":
+      case "DELETE":
+      case "OPTIONS":
+      case "TRACE":
+      case "CONNECT":
+      case "PATCH":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** Send an error page based on status code */
+  public void sendError(OutputStream outStream, int statusCode, String reason, String detail) {
+    // simple html page
+    String html = "<!DOCTYPE html>\n"
+        + "<html lang=\"en\"><head><meta charset=\"UTF-8\">"
+        + "<title>Blackjack</title></head><body>"
+        + "<h1>" + statusCode + " " + reason + "</h1>"
+        + "<p>" + escapeHtml(detail) + "</p>"
+        + "</body></html>\n";
+    byte[] body = html.getBytes(StandardCharsets.UTF_8);
+
+    StringBuilder header = new StringBuilder();
+    header.append("HTTP/1.1 ").append(statusCode).append(' ').append(reason).append(CRLF)
+        .append("Content-Type: text/html; charset=utf-8").append(CRLF)
+        .append("Content-Length: ").append(body.length).append(CRLF)
+        .append("Connection: close").append(CRLF);
+    if (statusCode == 405)
+      header.append("Allow: GET, POST").append(CRLF);
+    header.append(CRLF);
+
+    try {
+      outStream.write(header.toString().getBytes(StandardCharsets.UTF_8));
+      outStream.write(body);
+      outStream.flush();
+    } catch (IOException e) {
+      System.err.println("Error sending error response: " + e.getMessage());
     }
   }
 
@@ -238,7 +325,7 @@ class HttpHandler {
       outStream.write(("0" + CRLF + CRLF).getBytes(StandardCharsets.US_ASCII));
       outStream.flush();
 
-    } catch (FileNotFoundException e) {
+    } catch (NoSuchFileException e) {
       System.err.println("File " + filePath + " not found: " + e.getMessage());
     } catch (IOException e) {
       System.err.println("Error sending " + filePath + ": " + e.getMessage());
@@ -282,7 +369,7 @@ class HttpHandler {
     return -1;
   }
 
-  private String escapeHtml(String html) {
+  public static String escapeHtml(String html) {
     if (html == null)
       return "";
     StringBuilder sb = new StringBuilder(html.length());

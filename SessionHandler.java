@@ -17,6 +17,7 @@ public class SessionHandler {
   static private final int maxSession = 1000;
   public static final int sessionLifeTime = 600; // 10 minutes of inactivity
   private static int index = 1; // index for general session names
+  private static final Object indexLock = new Object();
 
   public SessionHandler() {
     System.out.println("Launch checker");
@@ -37,8 +38,10 @@ public class SessionHandler {
         return -1;
       }
     }
-    sessions.put(id, new Session(id, index));
-    index += 1;
+    synchronized (indexLock) {
+      sessions.putIfAbsent(id, new Session(id, index));
+      index += 1;
+    }
     return id;
   }
 
@@ -62,7 +65,8 @@ public class SessionHandler {
   }
 
   public static void broadcastSessions(int sessionId, String sessionName, int sessionScore) {
-    String field = sessionName + "=" + sessionScore;
+    String name = HttpHandler.escapeHtml(sessionName);
+    String field = name + "=" + sessionScore;
     sessionsScore.put(sessionId, field);
     String list = new ArrayList<>(sessionsScore.values()).toString();
     sessions.forEach((key, session) -> {

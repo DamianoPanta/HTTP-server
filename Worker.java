@@ -2,11 +2,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.net.SocketException;
 
 /**
  * Worker
  */
 class Worker implements Runnable {
+  private static final int HTTP_TIMEOUT_MS = 30_000; // avoid zombie reading
+
   private HttpHandler httpHandler;
   private Socket socket;
   private InputStream inStream;
@@ -16,10 +19,11 @@ class Worker implements Runnable {
     this.socket = socket;
     httpHandler = new HttpHandler();
     try {
-      inStream = this.socket.getInputStream();
-      outStream = this.socket.getOutputStream();
+      socket.setSoTimeout(HTTP_TIMEOUT_MS);
+      inStream = socket.getInputStream();
+      outStream = socket.getOutputStream();
     } catch (Exception e) {
-      System.err.println("Error creating socket streams" + e.getMessage());
+      System.err.println("Error initializing worker: " + e.getMessage());
     }
   }
 
@@ -27,14 +31,18 @@ class Worker implements Runnable {
   public void run() {
     System.out.println("Worker started for " + socket.getRemoteSocketAddress());
 
-    if (httpHandler.nextRequest(inStream)) {
+    boolean keepSocketOpen = false; // true after a successful web socket upgrade
+    try {
+      HttpHandler.RequestResult result = httpHandler.nextRequest(inStream);
+      if (result != HttpHandler.RequestResult.OK) {
+        handleParseError(result);
+        return;
+      }
 
       int sessionId = httpHandler.getCookie();
       Session session = (sessionId != -1) ? SessionHandler.getSession(sessionId) : null;
-
-      if (session != null) {
+      if (session != null)
         session.updateSessionExpiration();
-      }
 
       if (httpHandler.getMethod().equals("GET")) {
         switch (httpHandler.getPath()) {
@@ -63,26 +71,34 @@ class Worker implements Runnable {
             httpHandler.sendWebPage(outStream, "./play.js", "200 OK", "text/javascript", sessionId);
             break;
 
-          case "/ws":
+          case "/ws": {
             if (session == null) {
-              httpHandler.sendWebPage(outStream, "./badRequest.html",
-                  "400 Bad Request", "text/html", -1);
+              httpHandler.sendError(outStream, 400, "Bad Request",
+                  "WebSocket requires an active session (open /play.html first).");
               break;
             }
-            String clientKey;
-            if (!(clientKey = httpHandler.getHttpWsKey()).equals("")) {
-              if (!httpHandler.upgradeConnection(outStream, clientKey)) {
-                httpHandler.sendWebPage(outStream, "./overload.html",
-                    "500 Internal Server Error", "text/html", sessionId);
-              } else {
-                session.updateWebSocket(socket);
-                return; // WebSocket : don't close the socket !
-              }
-            } else {
-              httpHandler.sendWebPage(outStream, "./overlead.html",
-                  "500 Internal Server Error", "text/html", sessionId);
+            String clientKey = httpHandler.getHttpWsKey();
+            if (clientKey.isEmpty()) {
+              httpHandler.sendError(outStream, 400, "Bad Request",
+                  "Missing Sec-WebSocket-Key header.");
+              break;
             }
-            break;
+            if (!httpHandler.upgradeConnection(outStream, clientKey)) {
+              httpHandler.sendError(outStream, 500, "Internal Server Error",
+                  "Failed to upgrade connection.");
+              break;
+            }
+
+            // cancel http timeout for websocket !
+            try {
+              socket.setSoTimeout(0);
+            } catch (SocketException e) {
+              System.err.println("Error clearing socket timeout: " + e.getMessage());
+            }
+            session.updateWebSocket(socket);
+            keepSocketOpen = true;
+            return;
+          }
 
           default:
             if (httpHandler.getPath().matches("/cards/[A-Za-z0-9]+\\.png"))
@@ -92,22 +108,58 @@ class Worker implements Runnable {
                   "404 Not Found", "text/html", sessionId);
         }
       } else if (httpHandler.getMethod().equals("POST")) {
-        if (session != null && httpHandler.getPayload().startsWith("name=")) {
+        if (!httpHandler.getPath().equals("/play.html")) {
+          httpHandler.sendError(outStream, 404, "Not Found",
+              "POST is only supported on /play.html.");
+        } else if (session == null) {
+          httpHandler.sendError(outStream, 400, "Bad Request", "No active session.");
+        } else if (!httpHandler.getPayload().startsWith("name=")) {
+          httpHandler.sendError(outStream, 400, "Bad Request",
+              "Expected body of form name=<value>.");
+        } else {
           String[] content = httpHandler.getPayload().split("=", 2);
           session.updateSessionName(content[1]);
+          httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
         }
-        httpHandler.redirection(outStream, BlackjackServer.ROOTURL + "play.html");
-      } else {
-        httpHandler.sendWebPage(outStream, "./badRequest.html",
-            "400 Bad Request", "text/html", sessionId);
       }
-
+    } finally {
+      if (!keepSocketOpen) {
+        try {
+          socket.close();
+        } catch (IOException e) {
+          System.err.println("Error closing a worker socket: " + e.getMessage());
+        }
+      }
       System.out.println("\nWorker finished");
-      try {
-        socket.close();
-      } catch (IOException e) {
-        System.err.println("Error closing a worker socket" + e.getMessage());
-      }
+    }
+  }
+
+  private void handleParseError(HttpHandler.RequestResult result) {
+    switch (result) {
+      case OK:
+        break;
+      case BAD_REQUEST:
+        httpHandler.sendError(outStream, 400, "Bad Request",
+            "The request is malformed.");
+        break;
+      case HTTP_VERSION_NOT_SUPPORTED:
+        httpHandler.sendError(outStream, 505, "HTTP Version Not Supported",
+            "Only HTTP/1.1 is supported.");
+        break;
+      case METHOD_NOT_ALLOWED:
+        httpHandler.sendError(outStream, 405, "Method Not Allowed",
+            "Only GET and POST methods are allowed.");
+        break;
+      case LENGTH_REQUIRED:
+        httpHandler.sendError(outStream, 411, "Length Required",
+            "POST requests must include a Content-Length header.");
+        break;
+      case NOT_IMPLEMENTED:
+        httpHandler.sendError(outStream, 501, "Not Implemented",
+            "This HTTP method is not implemented by the server.");
+        break;
+      case IO_ERROR:
+        break;
     }
   }
 }
