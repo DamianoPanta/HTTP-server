@@ -16,7 +16,29 @@ body {
   margin-left: 20px;
 }
 
+.top-bar p,
+p.session-name {
+  margin: 2px 0 0 0;
+  line-height: 1.2;
+}
+
+.top-bar form {
+  margin-bottom: 0;
+}
+
+.top-bar {
+  gap: 4px;
+}
+
+.container > form {
+  margin: 4px 0 0 0;
+}
+
 .container {
+  height: 100dvh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 18px 12px;
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -26,6 +48,12 @@ body {
 .game {
   display: flex;
   width: 100%;
+}
+
+.sess-name {
+  margin: 5px 0 0 0;
+  font-size: 24px;
+  font-family: Lucida Console, monospace;
 }
 
 /* Stack on mobile */
@@ -40,8 +68,111 @@ body {
   display: flex;
   align-items: center;
   flex-direction: column;
-  font-family: Lucida Console, monospace;
+  font-family: "Lucida Console", monospace;
 }
+
+.leaderboard {
+  margin-top: 50px;
+  width: 100%;
+  max-width: 340px;
+  padding: 20px 16px;
+  background: radial-gradient(ellipse, #a31226, #5c0a14, 77%, #3a050c);
+  border: 10px solid #5a3a1a;
+  border-radius: 16px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    0 0 25px rgba(212, 175, 55, 0.3);
+}
+
+
+.leaderboard h3 {
+  margin: 0 0 16px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  font-size: 1.3rem;
+  background: linear-gradient(180deg, #fff3b0, #d4af37 50%, #8a6d1d);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.leaderboard h3::before { content: "♠ "; color: #d4af37; }
+.leaderboard h3::after  { content: " ♥"; color: #d4af37; }
+
+
+.leaderboard table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  counter-reset: rank;
+}
+
+.leaderboard tbody tr {
+  counter-increment: rank;
+  background: linear-gradient(90deg, #2a0306, #5a0a0f);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.leaderboard tbody tr:hover {
+  transform: translateX(4px) scale(1.02);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+}
+
+.leaderboard td {
+  padding: 10px 12px;
+  color: #f5e6c8;
+  border-top: 1px solid rgba(212, 175, 55, 0.4);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+}
+.leaderboard td:first-child {
+  border-left: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 10px 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.leaderboard td:last-child {
+  border-right: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 0 10px 10px 0;
+  text-align: right;
+  color: #d4af37;
+  font-weight: bold;
+}
+.leaderboard td:last-child::before { content: "$ "; opacity: 0.7; }
+
+.leaderboard td:first-child::before {
+  content: counter(rank);
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #fff;
+  background: #1a1a1a;
+  border: 3px dashed #f5e6c8;
+  box-shadow: 0 0 0 2px #1a1a1a;
+}
+
+.leaderboard tbody tr:nth-child(1) td:first-child::before {
+  background: #d4af37; color: #3d0508; border-color: #fff3b0;
+  box-shadow: 0 0 0 2px #d4af37, 0 0 10px #d4af37;
+}
+.leaderboard tbody tr:nth-child(2) td:first-child::before {
+  background: #c0c0c0; color: #2a2a2a; border-color: #fff;
+  box-shadow: 0 0 0 2px #c0c0c0;
+}
+.leaderboard tbody tr:nth-child(3) td:first-child::before {
+  background: #cd7f32; color: #2a0306; border-color: #f0c090;
+  box-shadow: 0 0 0 2px #cd7f32;
+}
+
+.leaderboard tbody tr:nth-child(1) {
+  background: linear-gradient(90deg, #5a3d05, #7a0f14);
+}
+.leaderboard tbody tr:nth-child(1) td:first-child { font-weight: bold; }
+.leaderboard tbody tr:nth-child(1) td:first-child::after { content: "👑"; }
 
 
 .game-board {
@@ -50,8 +181,8 @@ body {
   color: white;
 
   width: 567px;
-  height: 350px;
-  padding: 30px;
+  height: 345px;
+  padding: 18px 24px;
   margin: 0 auto;
   border: 10px solid #5a3a1a;
   border-radius: 30%;
@@ -63,7 +194,7 @@ body {
   font-size: 18px;
 
   box-sizing: border-box;
-  min-height: 350px;
+  min-height: 345px;
   height: auto;
   display: flex;
   flex-direction: column;
@@ -100,7 +231,7 @@ body {
 }
 
 .cards img {
-  max-width: 100px;
+  max-width: 80px;
   min-width: 0;
   height: auto;
   flex-shrink: 1;
@@ -108,7 +239,7 @@ body {
 }
 
 .bankroll {
-  margin: 20px 0px;
+  margin: 10px 0px;
   font-family: Lucida Console, monospace;
   font-size: 18px;
   color: black;
@@ -164,7 +295,7 @@ body {
 
 #game-message {
   font-family: Georgia, serif;
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .buttons button {
@@ -176,7 +307,7 @@ body {
   font-size: 16px;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
-  transition: transform 0.1s ease, filter 0.2s;
+  transition: transform 0.2s ease, filter 0.2s, box-shadow 0.2s;
 
   background: linear-gradient(to bottom, #ffea8a 0%, #d4af37 60%, #996515 100%);
   color: white;
@@ -187,6 +318,7 @@ body {
 input[value="Update"]:hover,
 .buttons button:hover {
   filter: brightness(1.2);
+  transform: scale(1.08);
 }
 
 input[value="Update"]:active,
